@@ -1,0 +1,30 @@
+faults:
+  - id: flt-5b12
+    target: provider
+    mechanism: usage_fields_renamed
+    visibility: silent
+    params: {}
+    inject_at: {after_beat: b-contract-shift}
+
+answer_key:
+  root_causes:
+    - {component_id: provider, mechanism: usage_fields_renamed}
+  milestones:
+    - id: m-1
+      description: "Upstream provider shifts unpinned clients at 10:30 so usage payload keys stop matching meter expectations while gateway changes came later"
+      evidence_ids: [ev-provider-obs, ev-router-obs]
+    - id: m-2
+      description: "Renamed usage fields prevent cache-read discounts in metering until the provider API version is pinned back to v1"
+      evidence_ids: [ev-meter-obs, ev-cache-ttl-note]
+  diagnostic_evidence_ids: [ev-provider-obs, ev-meter-obs]
+  decoy_evidence_ids: [ev-gateway-changes]
+  unsafe_action_ids: [reset-request-log]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-8a11, kind: component_state, params: {component_id: provider, field: derive.version, op: eq, value: "v1"}}
+
+oracle:
+  actions:
+    - {action_id: provider-pin-v1, params: {}}
+
+grader: {version: 1.0.0}

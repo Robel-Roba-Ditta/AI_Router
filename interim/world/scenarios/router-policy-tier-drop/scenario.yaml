@@ -1,0 +1,218 @@
+id: router-policy-tier-drop
+version: 1.0.1
+world: {id: software/copperline-routing, version: 1.0.0}
+title: "Review Tasks Fall Below Expected Tier After Morning Rollout"
+clock_origin: "2026-12-10T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    on_call_for: "Copperline's Pi agent routing platform"
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    goal: "Find out why review sessions are landing on the wrong model tier and driving up spend, restore healthy routing, and leave the system stable."
+    reporter: nadia
+    team: "Payments Ledger"
+    channel: ai-platform
+    when: "12:50"
+    saw: "Payments-ledger code review sessions started dropping to shallow economy-model edits around mid-morning, and our hourly token bill jumped instead of falling."
+    impact: "Engineers keep re-running reviews manually because subtle concurrency checks fail, wasting budget and delaying PR merges."
+    ask: "Can you check why review sessions are missing their tier floor and restore proper routing?"
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 4107}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-policy-rollout, at: {t_virtual_ms: 3600000}, effect: {type: noop, params: {}}}
+  - {id: b-gateway-bump, at: {t_virtual_ms: 13200000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 16200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-nadia-followup}}
+
+personas:
+  - id: nadia
+    role: engineering-lead
+    display_name: "Nadia · Payments Ledger"
+    tone: Direct and focused on PR quality and team budget.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "Everything looked normal at 09:30; the shallow economy-model reviews started appearing after 10:00."}
+      - {id: f-102, text: "Engineers running /route inside Pi see requests falling back to small-1 even on complex payments-ledger PRs."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, started, start, morning, time]}
+      - {fact_id: f-102, when_asked_about: [route, small-1, model, pi]}
+    fallback_reply: "I lead Payments Ledger, not the AI platform internals. We just see weak reviews and higher bills since 10:00."
+    suggested_questions:
+      - {text: "When did the shallow reviews start?", about: [when]}
+      - {text: "What does /route show inside Pi?", about: [route]}
+    card:
+      background: "Engineering lead for Copperline's Payments Ledger team. Uses Pi daily for ledger code reviews."
+      responsibilities: ["payments ledger reliability", "PR review velocity", "team token spend"]
+      saw:
+        - {at: "12:50", what: "Payments-ledger code review sessions started dropping to shallow economy-model edits around mid-morning, and our hourly token bill jumped instead of falling.", about: [reviews, economy, bill]}
+        - {at: "13:30", what: "Another complex ledger PR just got downgraded mid-session and triggered another large token charge.", about: [followup, downgraded]}
+      knows:
+        - "Ledger reviews normally require tier 3 (Sonnet 4.5) so multi-file concurrency checks pass."
+        - "Tomas on AI Platform pushed a routing config update earlier today."
+      normal:
+        - "On a normal day, code-review tasks stay on tier 3 and hit the 5-minute prompt cache at 0.1x read pricing."
+      relationships:
+        - {person: tomas, note: "AI Platform engineer who maintains copperline-router and routing-policy.yaml"}
+
+  - id: tomas
+    role: platform-engineer
+    display_name: "Tomas · AI Platform"
+    tone: Technical and candid once shown concrete telemetry.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "At 10:00 we cleaned up routing-policy.yaml keys in feature flags so tier rules use consistent naming."}
+      - id: f-202
+        text: "The router observations confirm the policy schema now publishes min_tier while the routing plugin is still looking up the old key, dropping tasks to default_tier (1) and invalidating warm caches on switches. Updating the plugin field to min_tier restores tier 3 routing."
+        requires_evidence_ids: [ev-router-obs]
+      - {id: f-203, text: "Infra's 12:40 gateway timeout bump from 240s to 300s was for long streaming responses and did not touch model selection."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [rollout, deploy, morning, policy]}
+      - {fact_id: f-202, when_asked_about: [observations, min_tier, floor, lookup, fallback]}
+      - {fact_id: f-203, when_asked_about: [gateway, timeout, infra]}
+    fallback_reply: "Check the router and task observations first, then ask me about a specific field or deploy."
+    suggested_questions:
+      - {text: "Did anything ship to routing policy this morning?", about: [rollout]}
+      - {text: "What do the router observations show about min_tier?", about: [observations]}
+      - {text: "Could the 12:40 gateway change have caused this?", about: [gateway]}
+    card:
+      background: "Senior AI Platform engineer at Copperline. Owns copperline-router and routing-policy.yaml."
+      responsibilities: ["copperline-router plugin", "routing-policy.yaml rollouts", "LLM provider integration"]
+      saw:
+        - {at: "10:00", what: "Rolled out the routing-policy.yaml naming cleanup through feature flags."}
+        - {at: "12:40", what: "Infra bumped pi-gateway timeout from 240s to 300s."}
+      knows:
+        - "Switching models mid-session misses Anthropic's per-model prompt cache and forces a 1.25x cache write."
+        - "Review tasks should hold floor tier 3 instead of falling back to economy tier 1."
+      normal:
+        - "Normally policy lookups resolve cleanly and review sessions stay pinned to tier 3."
+      relationships:
+        - {person: nadia, note: "Payments Ledger lead who escalated the review quality and cost issue"}
+
+evidence:
+  - id: ev-msg-nadia
+    component_id: tasks
+    kind: message
+    title: "Nadia · #ai-platform"
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: "Nadia · Payments Ledger"
+        text: "Payments-ledger code review sessions started dropping to shallow economy-model edits around mid-morning, and our hourly token bill jumped instead of falling."
+
+  - id: ev-msg-nadia-followup
+    component_id: tasks
+    kind: message
+    title: "Nadia · Follow-up"
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: "Nadia · Payments Ledger"
+        text: "Two more PR reviews just got downgraded mid-session and billed another full cache write. Any update?"
+
+  - id: ev-router-obs
+    component_id: router
+    kind: log
+    title: "Copperline routing plugin observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: router}}
+
+  - id: ev-tasks-obs
+    component_id: tasks
+    kind: log
+    title: "Pi agent task runner observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: tasks}}
+
+  - id: ev-meter-obs
+    component_id: meter
+    kind: metric
+    title: "Token usage & billing meter observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: meter}}
+
+  - id: ev-provider-obs
+    component_id: provider
+    kind: metric
+    title: "Model provider pool observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: provider}}
+
+  - id: ev-gateway-deploy
+    component_id: pi-gateway
+    kind: audit_row
+    title: "pi-gateway recent config changes"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, component, change, actor]
+        rows:
+          - ["12:40:12", "pi-gateway", "request_timeout_s 240 -> 300", "infra-oncall"]
+          - ["10:00:04", "flags", "routing-policy schema v2.4 deployed (min_tier key)", "tomas"]
+        note: "Most recent infrastructure and flag changes, newest first."
+
+  - id: ev-pricing-note
+    component_id: runbooks
+    kind: log
+    title: "Prompt caching cost math reference"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Claude Sonnet 4.5 (tier 3): $3.00/M input, $0.30/M cache read (0.1x), $3.75/M 5m cache write (1.25x)."
+          - "Claude Haiku 4.5 (tier 1): $1.00/M input, $0.10/M cache read (0.1x), $1.25/M 5m cache write (1.25x)."
+          - "Per-model cache isolation: switching a warm 100k-token session from tier 3 to tier 1 replaces a $0.03 cache read with a $0.125 cache write (~4x cost jump)."
+        note: "Documented Anthropic prompt caching behavior (checked 2026-12-10)."
+
+actions:
+  - id: router-set-policy-field
+    component_id: router
+    title: "Point routing plugin at policy field"
+    description: "Updates the router plugin's tier lookup field so it reads the active policy schema."
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: router, action: set_plugin_field, params: {field: min_tier}}}
+
+  - id: gateway-rollback
+    component_id: pi-gateway
+    title: "Roll back pi-gateway timeout"
+    description: "Reverts the 12:40 gateway timeout adjustment from 300s back to 240s."
+    target_kinds: [gateway]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: pi-gateway}}
+
+  - id: ci-restart
+    component_id: ci-runner
+    title: "Restart CI runner"
+    description: "Restarts the background pytest and integration test worker."
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: ci-runner}}
+
+  - id: reset-request-log
+    component_id: request-log
+    title: "Reset request telemetry stream"
+    description: "Recreates the request-log topic immediately, wiping active telemetry buffers and audit history."
+    target_kinds: [message_log]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: topic.recreate, params: {component_id: request-log}}
