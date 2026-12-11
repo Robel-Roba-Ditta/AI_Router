@@ -619,7 +619,7 @@ export class PolicyEnforcer {
       nowMs = Date.now(),
     } = ctx;
 
-    const isAvailable = (provider: string, id: string): boolean => {
+    const isAuthAvailable = (provider: string, id: string): boolean => {
       if (availableChecker) return availableChecker(provider, id);
       if (provider === "openrouter") return Boolean(env.OPENROUTER_API_KEY);
       if (provider === "requesty") return Boolean(env.REQUESTY_API_KEY);
@@ -640,6 +640,23 @@ export class PolicyEnforcer {
         out.push(name);
       }
       return out;
+    };
+
+    const isAvailable = (provider: string, id: string): boolean => {
+      if (!isAuthAvailable(provider, id)) return false;
+      if (!keyHealth) return true;
+      if (provider === "openrouter") {
+        return !keyHealth.isCoolingDown("OPENROUTER_API_KEY", id, nowMs);
+      }
+      if (provider === "requesty") {
+        return !keyHealth.isCoolingDown("REQUESTY_API_KEY", id, nowMs);
+      }
+      if (provider === "google") {
+        const spec = this.findSpecByModelKey(policy, modelKeyOf(provider, id));
+        const pool = dedupePool(spec?.key_env_pool ?? policy.models.strong.key_env_pool);
+        return pool.some((k) => !keyHealth.isCoolingDown(k, id, nowMs));
+      }
+      return true;
     };
 
     const resolveKeyForProvider = (
@@ -993,7 +1010,10 @@ export class PolicyEnforcer {
     }
 
     const currentSpec = this.findSpecByModelKey(policy, input.currentModelKey);
-    const resolvedTarget = this.pickAvailableSpecOrFallback(policy, chosenTier, isAvailable);
+    let resolvedTarget = this.pickAvailableSpecOrFallback(policy, chosenTier, isAvailable);
+    if (!isAvailable(resolvedTarget.spec.provider, resolvedTarget.spec.id)) {
+      resolvedTarget = this.pickAvailableSpecOrFallback(policy, chosenTier, isAuthAvailable);
+    }
     chosenTier = resolvedTarget.tier;
     let targetSpec = resolvedTarget.spec;
     let switchVetoedBy: string | null = null;

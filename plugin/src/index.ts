@@ -387,7 +387,7 @@ export default function (pi: ExtensionAPI): void {
         recoveryRetriesInRun = 0;
       } else if (isErr) {
         const kind = classifyHttpFailure(parsedStatus, msg.errorMessage);
-        if (pendingDecision.provider === "google" && pendingDecision.keyEnvName && (kind === "429" || kind === "503")) {
+        if (pendingDecision.keyEnvName && (kind === "429" || kind === "503")) {
           keyHealth.markCooldown(
             pendingDecision.keyEnvName,
             pendingDecision.modelId,
@@ -999,7 +999,7 @@ function parseHttpStatusFromError(errorText?: string): number | null {
 }
 
 function parseRetryDelayMs(errorText: string | undefined, kind: "413" | "429" | "503" | "other"): number {
-  if (errorText && /PerDay|daily/i.test(errorText)) {
+  if (errorText && /PerDay|per-day|daily|free-models-per-day|limit exceeded/i.test(errorText)) {
     return 60 * 60_000;
   }
   if (errorText) {

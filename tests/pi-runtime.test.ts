@@ -430,3 +430,106 @@ test("agent_before_settle recovers from non-retryable Google FreeTier 429 Quota 
     rmSync(tempRoot, { recursive: true, force: true });
   }
 });
+
+test("OpenRouter free-models-per-day 429 fails over to Requesty and stays pinned without 429 ping-pong", async () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "copperline-pi-or-cooldown-"));
+  const traceDir = join(tempRoot, "traces");
+  const agentDir = join(tempRoot, "agent");
+  const restoreEnv = setupIsolatedEnv(traceDir);
+
+  try {
+    const authStorage = AuthStorage.inMemory({
+      google: { type: "api_key", key: "test-gemini-key-2" },
+      openrouter: { type: "api_key", key: "test-openrouter-key" },
+      requesty: { type: "api_key", key: "test-requesty-key" },
+    });
+    const modelRuntime = await ModelRuntime.create({
+      credentials: authStorage,
+      authPath: join(agentDir, "auth.json"),
+      modelsPath: join(agentDir, "models.json"),
+    });
+
+    const settingsManager = SettingsManager.inMemory({
+      retry: { enabled: true, maxRetries: 2, baseDelayMs: 10, maxDelayMs: 30 },
+    });
+    const sessionManager = SessionManager.inMemory(tempRoot);
+    const resourceLoader = new DefaultResourceLoader({
+      cwd: tempRoot,
+      agentDir,
+      settingsManager,
+      noExtensions: true,
+      noSkills: true,
+      noPromptTemplates: true,
+      noThemes: true,
+      noContextFiles: true,
+      additionalExtensionPaths: [join(REPO_ROOT, "plugin/src/index.ts")],
+    });
+    await resourceLoader.reload();
+
+    const seenProviders: string[] = [];
+    let step = 0;
+
+    modelRuntime.streamSimple = (model: { api: string; provider: string; id: string }, _context: unknown, options: {
+      onResponse?: (res: { status: number; headers: Record<string, string> }) => Promise<void> | void;
+    }) => {
+      step += 1;
+      seenProviders.push(model.provider);
+      const stream = createAssistantMessageEventStream();
+      queueMicrotask(async () => {
+        if (step === 1) {
+          if (options?.onResponse) await options.onResponse({ status: 429, headers: {} });
+          const errMsg = makeAssistantResult(model, [fauxText("")], {
+            stopReason: "error",
+            errorMessage: "Rate limit exceeded: free-models-per-day quota exceeded. Add credits.",
+            input: 0,
+            output: 0,
+          });
+          stream.push({ type: "error", reason: "error", error: errMsg });
+        } else if (step === 2) {
+          if (options?.onResponse) await options.onResponse({ status: 200, headers: {} });
+          const msg = makeAssistantResult(model, [fauxToolCall("read", { path: "README.md" })], {
+            stopReason: "toolUse",
+            input: 1200,
+            output: 40,
+          });
+          stream.push({ type: "done", reason: "toolUse", message: msg });
+        } else {
+          if (options?.onResponse) await options.onResponse({ status: 200, headers: {} });
+          const msg = makeAssistantResult(model, [fauxText("Done via Requesty.")], {
+            stopReason: "stop",
+            input: 1500,
+            output: 40,
+          });
+          stream.push({ type: "done", reason: "stop", message: msg });
+        }
+      });
+      return stream;
+    };
+
+    writeFileSync(join(tempRoot, "README.md"), "# hello\n", "utf8");
+    const { session } = await createAgentSession({
+      cwd: tempRoot,
+      agentDir,
+      modelRuntime,
+      settingsManager,
+      sessionManager,
+      resourceLoader,
+      tools: ["read"],
+    });
+    await session.bindExtensions({ mode: "print" });
+
+    const autoModel = session.modelRuntime.getModel("copperline", "auto");
+    assert.ok(autoModel);
+    await session.setModel(autoModel);
+
+    await session.prompt("Check README", { expandPromptTemplates: false });
+    await session.waitForIdle();
+
+    // Call 1 tries openrouter -> 429; Call 2 fails over to requesty; Call 3 continuation MUST stay on requesty!
+    assert.deepEqual(seenProviders, ["openrouter", "requesty", "requesty"]);
+    session.dispose();
+  } finally {
+    restoreEnv();
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
