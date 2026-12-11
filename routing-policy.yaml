@@ -46,19 +46,49 @@ models:
           output: 0.00
           cache_read: 0.00
           cache_write: 0.00
+      - provider: google
+        id: gemini-3.1-flash-lite
+        thinking_level: medium
+        cache_ttl_sec: 1800
+        min_cache_tokens: 1024
+        reference_prices_per_1m_usd:
+          input: 0.25
+          output: 1.50
+          cache_read: 0.025
+          cache_write: 0.00
+        actual_prices_per_1m_usd:
+          input: 0.00
+          output: 0.00
+          cache_read: 0.00
+          cache_write: 0.00
+      - provider: google
+        id: gemini-3.5-flash-lite
+        thinking_level: medium
+        cache_ttl_sec: 1800
+        min_cache_tokens: 1024
+        reference_prices_per_1m_usd:
+          input: 0.30
+          output: 2.50
+          cache_read: 0.03
+          cache_write: 0.00
+        actual_prices_per_1m_usd:
+          input: 0.00
+          output: 0.00
+          cache_read: 0.00
+          cache_write: 0.00
 
   standard:
     provider: google
-    id: gemini-3.5-flash
+    id: gemini-3-flash-preview
     thinking_level: medium
     context_window: 1048576
     max_tokens: 65536
     cache_ttl_sec: 1800
     min_cache_tokens: 1024
     reference_prices_per_1m_usd:
-      input: 1.50
-      output: 9.00
-      cache_read: 0.15
+      input: 0.50
+      output: 3.00
+      cache_read: 0.05
       cache_write: 0.00
     actual_prices_per_1m_usd:
       input: 0.00
@@ -70,6 +100,22 @@ models:
       - GEMINI_API_KEY_1
       - GEMINI_API_KEY_3
       - GEMINI_API_KEY
+    fallback_routes:
+      - provider: google
+        id: gemini-3.5-flash-lite
+        thinking_level: medium
+        cache_ttl_sec: 1800
+        min_cache_tokens: 1024
+        reference_prices_per_1m_usd:
+          input: 0.30
+          output: 2.50
+          cache_read: 0.03
+          cache_write: 0.00
+        actual_prices_per_1m_usd:
+          input: 0.00
+          output: 0.00
+          cache_read: 0.00
+          cache_write: 0.00
 
   strong:
     provider: google

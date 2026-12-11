@@ -317,13 +317,13 @@ export const FAIL_CLOSED_FALLBACK_POLICY: RoutingPolicy = {
     },
     standard: {
       provider: "google",
-      id: "gemini-3.5-flash",
+      id: "gemini-3-flash-preview",
       thinking_level: "medium",
       context_window: 1048576,
       max_tokens: 65536,
       cache_ttl_sec: 1800,
       min_cache_tokens: 1024,
-      reference_prices_per_1m_usd: { input: 1.5, output: 9.0, cache_read: 0.15, cache_write: 0 },
+      reference_prices_per_1m_usd: { input: 0.5, output: 3.0, cache_read: 0.05, cache_write: 0 },
       actual_prices_per_1m_usd: { input: 0, output: 0, cache_read: 0, cache_write: 0 },
       key_env_pool: ["GEMINI_API_KEY_2", "GEMINI_API_KEY_1", "GEMINI_API_KEY_3", "GEMINI_API_KEY"],
     },
@@ -567,10 +567,14 @@ export function classifyHttpFailure(
     return "403";
   }
   if (
-    status === 503 ||
+    status === 500 ||
     status === 502 ||
+    status === 503 ||
     status === 504 ||
-    (errorText && /\b50[234]\b|high demand|overloaded|temporarily unavailable/i.test(errorText))
+    (errorText &&
+      /\b50[0234]\b|high demand|overloaded|temporarily unavailable|headers timeout|UND_ERR_|fetch failed|timed out|timeout|ECONNRESET|socket hang up/i.test(
+        errorText,
+      ))
   ) {
     return "503";
   }
@@ -685,7 +689,9 @@ export class PolicyEnforcer {
           poolSize: 1,
         };
       }
-      const pool = dedupePool(spec.key_env_pool);
+      const pool = dedupePool(
+        spec.key_env_pool ?? (spec.provider === "google" ? policy.models.strong.key_env_pool : undefined),
+      );
       if (pool.length === 0) return { keyEnvName: null, selectedCursor: cursor, allCooling: true, poolSize: 0 };
       if (keyHealth) {
         const picked = keyHealth.pickHealthyKey(pool, spec.id, cursor, 4, nowMs);
@@ -860,10 +866,12 @@ export class PolicyEnforcer {
       }
 
       if (failureKind === "503") {
+        const isSlowOutage = (input.signals.lastLatencyMs ?? 0) >= policy.latency.slow_call_threshold_ms;
         if ((input.currentModelKey ?? "").startsWith("google/")) {
-          const spec = policy.models[baseTier];
+          const spec = this.findSpecByModelKey(policy, input.currentModelKey) ?? policy.models[baseTier];
           const rotated = resolveKeyForProvider(spec, googleKeyCursor + 1);
           const canRotateKey =
+            !isSlowOutage &&
             rotated.poolSize > 0 &&
             retryAttemptInTurn <= policy.failover.on_503_retries_before_failover &&
             (!keyHealth || !rotated.allCooling);
@@ -897,26 +905,27 @@ export class PolicyEnforcer {
               nextGoogleKeyCursor: nextCursor,
             };
           }
-          // Repeated 503 on gemini-4-hydrogen -> drop to gemini-3.5-flash (or openrouter if not floored above standard).
+          // Repeated 503 or slow/hung stall -> switch immediately to backup model/tier.
           const fallbackTier: Tier =
             baseTier === "strong" ? "standard" : maxTier("standard", activeFloorTier);
           const alt =
             modelKeyOf(policy.models[fallbackTier].provider, policy.models[fallbackTier].id) !==
-            input.currentModelKey
+            input.currentModelKey &&
+            isAvailable(policy.models[fallbackTier].provider, policy.models[fallbackTier].id)
               ? { tier: fallbackTier, spec: policy.models[fallbackTier], usedBackup: true }
               : this.pickAlternateProviderSpec(policy, fallbackTier, input.currentModelKey, isAvailable, activeFloorTier);
-          const { keyEnvName } = resolveKeyForProvider(alt.spec, nextCursor);
+          const resolvedAlt = resolveKeyForProvider(alt.spec, nextCursor);
           return {
             decision: {
               tier: alt.tier,
               provider: alt.spec.provider,
               modelId: alt.spec.id,
               thinkingLevel: alt.spec.thinking_level,
-              keyEnvName,
+              keyEnvName: resolvedAlt.keyEnvName,
               policyRule: "failover_503_fallback_model",
               floorTier: activeFloorTier,
               floorReason,
-              switched: true,
+              switched: modelKeyOf(alt.spec.provider, alt.spec.id) !== input.currentModelKey,
               switchVetoedBy: null,
               isColdCache: true,
               estimate: estimateStayVsSwitch({
@@ -931,9 +940,38 @@ export class PolicyEnforcer {
               }),
               backupFailoverUsed: true,
             },
-            nextGoogleKeyCursor: nextCursor,
+            nextGoogleKeyCursor: alt.spec.provider === "google" ? resolvedAlt.selectedCursor : nextCursor,
           };
         }
+        const alt = this.pickAlternateProviderSpec(policy, baseTier, input.currentModelKey, isAvailable, activeFloorTier);
+        const resolvedAlt = resolveKeyForProvider(alt.spec, nextCursor);
+        return {
+          decision: {
+            tier: alt.tier,
+            provider: alt.spec.provider,
+            modelId: alt.spec.id,
+            thinkingLevel: alt.spec.thinking_level,
+            keyEnvName: resolvedAlt.keyEnvName,
+            policyRule: "failover_503_fallback_model",
+            floorTier: activeFloorTier,
+            floorReason,
+            switched: modelKeyOf(alt.spec.provider, alt.spec.id) !== input.currentModelKey,
+            switchVetoedBy: null,
+            isColdCache: true,
+            estimate: estimateStayVsSwitch({
+              policy,
+              tracker,
+              currentSpec: this.findSpecByModelKey(policy, input.currentModelKey),
+              targetSpec: alt.spec,
+              prefixTokens: input.estimatedPrefixTokens,
+              newTokens: input.estimatedNewTokens,
+              expectedRemainingCalls: suggestion.expectedRemainingCalls,
+              nowMs,
+            }),
+            backupFailoverUsed: true,
+          },
+          nextGoogleKeyCursor: alt.spec.provider === "google" ? resolvedAlt.selectedCursor : nextCursor,
+        };
       }
 
       if (failureKind === "413") {

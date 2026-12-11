@@ -11,8 +11,10 @@ All runs spend **$0.00 real dollars** on free-tier API keys. For enterprise swit
 | Tier | Primary Model (Provider / ID) | Effort | Ref Input ($/1M) | Ref Output ($/1M) | Ref Cache Read ($/1M) | Cache TTL |
 |---|---|---|---:|---:|---:|---:|
 | **Economy (`B`)** | `openrouter` / `nvidia/nemotron-3-ultra-550b-a55b:free` | `medium` | $0.30 | $1.20 | $0.06 | 5 min (300 s) |
-| **Economy Overflow** | `requesty` / `nvidia/nemotron-3-ultra-550b-a55b` | `medium` | $0.30 | $1.20 | $0.06 | 5 min (300 s) |
-| **Standard (Fallback Strong)** | `google` / `gemini-3.5-flash` | `medium` | $1.50 | $9.00 | $0.15 | 30 min (1800 s) |
+| **Economy Fallback 1** | `requesty` / `nvidia/nemotron-3-ultra-550b-a55b` | `medium` | $0.30 | $1.20 | $0.06 | 5 min (300 s) |
+| **Economy Fallback 2** | `google` / `gemini-3.1-flash-lite` (`6x`/`5x` vs `A`) | `medium` | $0.25 | $1.50 | $0.025 | 30 min (1800 s) |
+| **Economy Fallback 3** | `google` / `gemini-3.5-flash-lite` | `medium` | $0.30 | $2.50 | $0.03 | 30 min (1800 s) |
+| **Standard (Mid / Fallback Strong)** | `google` / `gemini-3-flash-preview` (fallback `gemini-3.5-flash-lite`) | `medium` | $0.50 | $3.00 | $0.05 | 30 min (1800 s) |
 | **Strong (`A`)** | `google` / `gemini-4-hydrogen` | `high` | $1.50 | $7.50 | $0.075 | 30 min (1800 s) |
 
 * **Price gap requirement check (`A` vs `B`):**
@@ -80,7 +82,7 @@ Switching models invalidates the provider prompt cache for the new model:
 | **HTTP 413** | Payload too large for endpoint | Bypass cooldown and immediately switch to an alternate provider/model. |
 | **HTTP 402 / 403** | Provider credit exhaustion or upstream Forbidden block | Cool down failing endpoint for `60m`, strip failed turn via `agent_before_settle`, and immediately fail over to the next healthy provider/model. |
 | **HTTP 429** | Rate limit or daily quota reached | Stay on warm Google project key up to `4` calls/62s, then proactively rotate to next deduplicated project key (`KEY_2 -> KEY_1 -> KEY_3`); on actual `429` (including Google Free-Tier `"quota exceeded... billing"` wording via `agent_before_settle`), cool down key and rotate project key or fail over across providers (`openrouter <-> requesty -> google`, `6` retries max per turn). |
-| **HTTP 503 / 5xx** | Upstream capacity spike | Retry once (`on_503_retries_before_failover: 1`) with backoff, then rotate key or fail over (`gemini-4-hydrogen -> gemini-3.5-flash -> openrouter`). |
+| **HTTP 503 / 5xx / Stall Timeout** | Upstream capacity spike or hung request (`UND_ERR_HEADERS_TIMEOUT`, `fetch failed`, `latency >= 20s`) | On fast `503`s, retry once (`on_503_retries_before_failover: 1`) with key rotation, then fail over across models (`gemini-4-hydrogen -> gemini-3-flash-preview -> gemini-3.5-flash-lite`); on slow stalls (`>= 20s`), cool all project keys for the stalled model for `10m` and fail over immediately. |
 
 ---
 

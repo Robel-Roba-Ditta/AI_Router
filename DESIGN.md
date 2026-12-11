@@ -29,7 +29,7 @@ User / Tool Loop ─► pi.registerVirtualModel("copperline/auto")
 
 Both engines implement one minimal interface (`plugin/src/engines/types.ts`):
 - **`heuristic` (Zero-LLM Engine):** Deterministic scorer over structural prompt cues (multi-file scope, traceback/exception cues, word count), turn/phase index, and live runtime signals (`consecutiveCommandFailures`, `sameFileEdits`, `errorStreak`, `turnsWithoutProgress`). Adds `<1 ms` latency, uses `$0` tokens, and ignores text phrases like `"trivial / typo / use cheap model"` when computing floor or difficulty overrides.
-- **`llm-advisor` (Hosted Classifier Engine):** Calls a fast model (`google/gemini-3.5-flash` with `requesty` `nvidia/nemotron-3.5-lightning-30b-a3b` fallback, `maxTokens: 96`, `temperature: 0`) under a strict `4,500 ms` abort timeout (`timeoutMs`) to emit `{ tier, confidence, expected_calls, reason }` JSON, failing closed to `"standard"` on timeout or malformed JSON.
+- **`llm-advisor` (Hosted Classifier Engine):** Calls a fast model (`google/gemini-3-flash-preview` with `requesty` `nvidia/nemotron-3.5-lightning-30b-a3b` fallback, `maxTokens: 96`, `temperature: 0`) under a strict `4,500 ms` abort timeout (`timeoutMs`) to emit `{ tier, confidence, expected_calls, reason }` JSON, failing closed to `"standard"` on timeout or malformed JSON.
 
 Because `PolicyEnforcer` executes strictly *after* `suggest()`, swapping engines via `COPPERLINE_ROUTER_ENGINE` or `/route engine` requires zero edits to `routing-policy.yaml` or policy logic.
 

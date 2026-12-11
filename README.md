@@ -13,8 +13,8 @@ A policy-governed, cache-aware model routing extension for [Pi](https://github.c
 * **Pi coding agent:** `@earendil-works/pi-coding-agent@1.8.0`
 * **Node.js:** `v24.15.0` (native TypeScript execution — zero build step required)
 * **Strong tier (`A`):** `google/gemini-4-hydrogen` (`$1.50` / `$7.50` / `$0.075` cacheRead per 1M ref; `$0.00` actual free tier)
-* **Standard tier (Strong fallback):** `google/gemini-3.5-flash` (`$1.50` / `$9.00` / `$0.15` cacheRead per 1M ref; `$0.00` actual)
-* **Economy tier (`B`):** `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` with `requesty/nvidia/nemotron-3-ultra-550b-a55b` overflow (`$0.30` / `$1.20` / `$0.06` cacheRead per 1M ref; `5.00x` input and `6.25x` output gap vs `A`)
+* **Standard tier (Mid / Strong fallback):** `google/gemini-3-flash-preview` (`$0.50` / `$3.00` / `$0.05` cacheRead per 1M ref, fallback `google/gemini-3.5-flash-lite`; `$0.00` actual)
+* **Economy tier (`B`):** `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` with `requesty/nvidia/nemotron-3-ultra-550b-a55b` (`$0.30` / `$1.20` / `$0.06`) and Google fallback `google/gemini-3.1-flash-lite` (`$0.25` / `$1.50` / `$0.025`, `6.00x` input / `5.00x` output gap vs `A`) / `google/gemini-3.5-flash-lite` (`$0.30` / `$2.50` / `$0.03`)
 
 ---
 

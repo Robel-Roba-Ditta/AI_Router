@@ -76,7 +76,7 @@ test("real routing-policy.yaml loads cleanly with >= 3x A/B input and output pri
   const str = loaded.policy.models.strong;
 
   assert.equal(modelKeyOf(eco.provider, eco.id), "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free");
-  assert.equal(modelKeyOf(std.provider, std.id), "google/gemini-3.5-flash");
+  assert.equal(modelKeyOf(std.provider, std.id), "google/gemini-3-flash-preview");
   assert.equal(modelKeyOf(str.provider, str.id), "google/gemini-4-hydrogen");
 
   // Assignment requirement: >= 3x difference in both input and output price between pinned strong (A) and economy (B).
@@ -266,7 +266,7 @@ test("step-up rules trigger deterministically across command failures, same-file
     policy,
     failClosedReason: null,
     tracker: new CacheTracker(),
-    input: makeBaseInput({ currentTier: "standard", currentModelKey: "google/gemini-3.5-flash", signals: sigEdit }),
+    input: makeBaseInput({ currentTier: "standard", currentModelKey: "google/gemini-3-flash-preview", signals: sigEdit }),
     suggestion: baseSuggestion,
     cumulativeReferenceCostUsd: 0,
     lastNonErrorSwitchTurn: null,
@@ -540,7 +540,7 @@ test("HTTP 429, 503, and 413 failover rotates Google project keys and crosses Op
   assert.equal(g429.decision.keyEnvName, "GEMINI_API_KEY_1");
   assert.equal(g429.nextGoogleKeyCursor, 1);
 
-  // Google 503 repeated beyond threshold drops gemini-4-hydrogen -> gemini-3.5-flash
+  // Google 503 repeated beyond threshold drops gemini-4-hydrogen -> gemini-3-flash-preview
   const g503Drop = enforcer.decide({
     policy,
     failClosedReason: null,
@@ -555,7 +555,7 @@ test("HTTP 429, 503, and 413 failover rotates Google project keys and crosses Op
     env: TEST_ENV,
   });
   assert.equal(g503Drop.decision.policyRule, "failover_503_fallback_model");
-  assert.equal(g503Drop.decision.modelId, "gemini-3.5-flash");
+  assert.equal(g503Drop.decision.modelId, "gemini-3-flash-preview");
 
   // OpenRouter 429 switches to Requesty backup cleanly
   const or429 = enforcer.decide({
@@ -578,7 +578,7 @@ test("HTTP 429, 503, and 413 failover rotates Google project keys and crosses Op
   assert.equal(or429.decision.policyRule, "failover_429_economy_provider_switch");
   assert.equal(or429.decision.provider, "requesty");
 
-  // OpenRouter 429 when REQUESTY_API_KEY missing crosses to standard (google/gemini-3.5-flash)
+  // OpenRouter 429 when REQUESTY_API_KEY missing crosses to Google economy fallback (google/gemini-3.1-flash-lite)
   const orNoReq429 = enforcer.decide({
     policy,
     failClosedReason: null,
@@ -597,7 +597,8 @@ test("HTTP 429, 503, and 413 failover rotates Google project keys and crosses Op
     env: { ...TEST_ENV, REQUESTY_API_KEY: undefined },
   });
   assert.equal(orNoReq429.decision.provider, "google");
-  assert.equal(orNoReq429.decision.modelId, "gemini-3.5-flash");
+  assert.equal(orNoReq429.decision.modelId, "gemini-3.1-flash-lite");
+  assert.equal(orNoReq429.decision.keyEnvName, "GEMINI_API_KEY_2");
 });
 
 test("budget ceiling caps non-sensitive turns to economy while preserving sensitive-file floor", () => {
@@ -844,13 +845,13 @@ test("KeyHealthTracker preserves cache on < 4 RPM then rotates proactively and h
 
   // Calls 1..4 stay on GEMINI_API_KEY_2 to preserve implicit Gemini prefix cache
   for (let i = 0; i < 4; i++) {
-    const p = keyHealth.pickHealthyKey(pool, "gemini-3.5-flash", 0, 4, now + i * 1000);
+    const p = keyHealth.pickHealthyKey(pool, "gemini-3-flash-preview", 0, 4, now + i * 1000);
     assert.equal(p.keyEnvName, "GEMINI_API_KEY_2");
-    keyHealth.recordCall("GEMINI_API_KEY_2", "gemini-3.5-flash", now + i * 1000);
+    keyHealth.recordCall("GEMINI_API_KEY_2", "gemini-3-flash-preview", now + i * 1000);
   }
 
   // Call 5 inside 62s proactively rotates to GEMINI_API_KEY_1 before hitting Google 5-RPM 429!
-  const p5 = keyHealth.pickHealthyKey(pool, "gemini-3.5-flash", 0, 4, now + 5000);
+  const p5 = keyHealth.pickHealthyKey(pool, "gemini-3-flash-preview", 0, 4, now + 5000);
   assert.equal(p5.keyEnvName, "GEMINI_API_KEY_1");
   assert.equal(p5.keyIndex, 1);
 
@@ -949,12 +950,17 @@ test("HTTP 403/402 classifies as provider block, fails over to Google Flash, and
   });
 
   assert.equal(retryDecision.decision.policyRule, "failover_403_provider_switch");
-  assert.equal(modelKeyOf(retryDecision.decision.provider, retryDecision.decision.modelId), "google/gemini-3.5-flash");
+  assert.equal(
+    modelKeyOf(retryDecision.decision.provider, retryDecision.decision.modelId),
+    "google/gemini-3.1-flash-lite",
+  );
 
-  // Even if all Google keys get a transient 20s RPM cooldown, normal call picks soonest Google cooldown instead of 60m dead OpenRouter.
+  // Even if all Google economy+standard keys get a transient 20s RPM cooldown, normal call picks soonest Google cooldown instead of 60m dead OpenRouter.
   for (const k of ["GEMINI_API_KEY_1", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3"]) {
-    keyHealth.markCooldown(k, "gemini-3.5-flash", 20_000, now + 1000);
-    keyHealth.markCooldown(k, "gemini-4-hydrogen", 25_000, now + 1000);
+    keyHealth.markCooldown(k, "gemini-3.1-flash-lite", 20_000, now + 1000);
+    keyHealth.markCooldown(k, "gemini-3.5-flash-lite", 22_000, now + 1000);
+    keyHealth.markCooldown(k, "gemini-3-flash-preview", 25_000, now + 1000);
+    keyHealth.markCooldown(k, "gemini-4-hydrogen", 30_000, now + 1000);
   }
   const congestedDecision = enforcer.decide({
     policy,
@@ -977,5 +983,40 @@ test("HTTP 403/402 classifies as provider block, fails over to Google Flash, and
     nowMs: now + 2000,
   });
   assert.equal(congestedDecision.decision.provider, "google");
-  assert.equal(congestedDecision.decision.modelId, "gemini-3.5-flash");
+  assert.equal(congestedDecision.decision.modelId, "gemini-3.1-flash-lite");
+
+  // Slow stall (UND_ERR_HEADERS_TIMEOUT at 25s) immediately fails over across models without key-rotation stall loop!
+  assert.equal(classifyHttpFailure(null, "fetch failed: Headers Timeout Error (UND_ERR_HEADERS_TIMEOUT)"), "503");
+  const slowSig = createInitialSignals();
+  slowSig.lastLatencyMs = 25_000;
+  slowSig.lastErrorText = "fetch failed: Headers Timeout Error (UND_ERR_HEADERS_TIMEOUT)";
+  const slowStall = enforcer.decide({
+    policy,
+    failClosedReason: null,
+    tracker: new CacheTracker(),
+    keyHealth: new KeyHealthTracker(),
+    input: makeBaseInput({
+      reason: "retry",
+      currentTier: "standard",
+      currentModelKey: "google/gemini-3-flash-preview",
+      signals: slowSig,
+    }),
+    suggestion: {
+      engineId: "heuristic",
+      suggestedTier: "standard",
+      suggestedEffort: "medium",
+      confidence: 0.8,
+      reason: "retry",
+      expectedRemainingCalls: 4,
+    },
+    cumulativeReferenceCostUsd: 0,
+    lastNonErrorSwitchTurn: null,
+    googleKeyCursor: 0,
+    failedErrorMessage: "fetch failed: Headers Timeout Error (UND_ERR_HEADERS_TIMEOUT)",
+    retryAttemptInTurn: 1,
+    env: TEST_ENV,
+    nowMs: now + 3000,
+  });
+  assert.equal(slowStall.decision.policyRule, "failover_503_fallback_model");
+  assert.equal(slowStall.decision.modelId, "gemini-3.5-flash-lite");
 });

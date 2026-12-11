@@ -403,16 +403,16 @@ test("agent_before_settle recovers from non-retryable Google FreeTier 429 Quota 
     assert.ok(autoModel);
     await session.setModel(autoModel);
 
-    // Include traceback + multi-file regression cues so heuristic starts directly on standard (google/gemini-3.5-flash)
+    // Include traceback + multi-file regression cues so heuristic starts directly on standard (google/gemini-3-flash-preview)
     await session.prompt("Traceback regression across multiple modules: AssertionError on assert x == y", {
       expandPromptTemplates: false,
     });
     await session.waitForIdle();
 
     assert.equal(seenCalls.length, 2, `Expected 2 calls (1st 429, 2nd rotated), got ${JSON.stringify(seenCalls)}`);
-    assert.equal(seenCalls[0].modelId, "gemini-3.5-flash");
+    assert.equal(seenCalls[0].modelId, "gemini-3-flash-preview");
     assert.equal(seenCalls[0].apiKey, "test-gemini-key-2");
-    assert.equal(seenCalls[1].modelId, "gemini-3.5-flash");
+    assert.equal(seenCalls[1].modelId, "gemini-3-flash-preview");
     assert.equal(seenCalls[1].apiKey, "test-gemini-key-1");
 
     const traceFiles = readdirSync(traceDir).filter((f) => f.endsWith(".jsonl"));
@@ -642,14 +642,14 @@ test("Pi 1.8.0 runtime recovers when OpenRouter hits 429 and Requesty returns 40
     assert.deepEqual(seenModels, [
       "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
       "requesty/nvidia/nemotron-3-ultra-550b-a55b",
-      "google/gemini-3.5-flash",
-      "google/gemini-3.5-flash",
+      "google/gemini-3.1-flash-lite",
+      "google/gemini-3.1-flash-lite",
     ]);
     const files = readdirSync(traceDir).filter((f) => f.endsWith(".jsonl"));
     assert.equal(files.length, 1);
     const records = readTraceFile(join(traceDir, files[0]));
     assert.equal(records[2]?.policyRule, "failover_403_provider_switch");
-    assert.equal(records[3]?.selectedModel, "google/gemini-3.5-flash");
+    assert.equal(records[3]?.selectedModel, "google/gemini-3.1-flash-lite");
     session.dispose();
   } finally {
     restoreEnv();

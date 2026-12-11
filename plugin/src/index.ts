@@ -387,12 +387,17 @@ export default function (pi: ExtensionAPI): void {
         recoveryRetriesInRun = 0;
       } else if (isErr) {
         const kind = classifyHttpFailure(parsedStatus, msg.errorMessage);
+        const isSlowStall = (latencyMs ?? 0) >= policy.latency.slow_call_threshold_ms;
         if (pendingDecision.keyEnvName && (kind === "429" || kind === "503" || kind === "403")) {
-          keyHealth.markCooldown(
-            pendingDecision.keyEnvName,
-            pendingDecision.modelId,
-            parseRetryDelayMs(msg.errorMessage, kind),
-          );
+          const cooldownMs = isSlowStall ? 10 * 60_000 : parseRetryDelayMs(msg.errorMessage, kind);
+          if (isSlowStall && pendingDecision.provider === "google") {
+            const pool = policy.models.strong.key_env_pool ?? [pendingDecision.keyEnvName];
+            for (const k of pool) {
+              if (initialEnvSnapshot[k]) keyHealth.markCooldown(k, pendingDecision.modelId, cooldownMs);
+            }
+          } else {
+            keyHealth.markCooldown(pendingDecision.keyEnvName, pendingDecision.modelId, cooldownMs);
+          }
         }
         lastProviderFailure = {
           status: parsedStatus,
