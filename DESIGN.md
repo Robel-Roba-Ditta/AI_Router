@@ -21,7 +21,7 @@ User / Tool Loop ─► pi.registerVirtualModel("copperline/auto")
                ┌──────────────────────┐
                │ PolicyEnforcer.decide│  (reads routing-policy.yaml ONLY; enforces floors, budget,
                │                      │   step-up/step-down signals, cooldown, stay-vs-switch check,
-               └──────────┬───────────┘   compaction reset, and 413/429/503 key/provider failover)
+               └──────────┬───────────┘   compaction reset, and 402/403/413/429/503+stall failover)
                           │
                           ├─► Physical Pi Model + Thinking Level + Rotated API Key
                           └─► Appends JSONL trace record (traces/<session>.jsonl) & updates usage
@@ -55,7 +55,7 @@ Registered with `pi.registerTool(...)` (following Pi's `examples/extensions/suba
 Let `P` = estimated prefix tokens (`>= min_cache_tokens`), `U_new` = new turn tokens (`max(512, delta)`), `O = 500` assumed output tokens, and `warm = (lastSuccessAt on target != null) && (elapsed <= cache_ttl_sec) && !compactedSinceLastCall`:
 - **Stay cost:** `Cost(stay) = ((warm ? P - cached : P) * input + (warm ? P : 0) * cacheRead + O * output) / 1e6`
 - **Switch cost:** `Cost(switch) = (P * max(target.input, target.cacheWrite) + O * target.output) / 1e6`
-- **3-call amortization (`N = 3`):** `Savings = 3 * Stay_warm - (Switch_cold + 2 * Target_warm)`.
+- **3-call amortization (`N = 3`):** `Savings = 3 * Stay_warm - (Switch_cold + 2 * Target_warm)`. Across all `286` `http=200` held-out calls, pre-call estimates totaled `$1.428202` vs `$2.076222` reported reference cost (`-31.2%` drift because `estimateConversationTokens` omits tool-definition/system tokens and `toolCall` arguments JSON, assumes `O = 500`, and cannot predict server-side KV evictions).
 
 Concrete example at `P = 40,000` tokens, `O = 500` tokens:
 - Staying warm on `gemini-4-hydrogen` (`$0.075/1M` cacheRead, `$7.50/1M` output): **`$0.00675`** (`$0.0030` input + `$0.00375` output).

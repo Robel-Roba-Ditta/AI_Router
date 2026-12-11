@@ -1,0 +1,13 @@
+=== Copperline Router Receipt (ACTIVE) ===
+Session: 01a26522-f7b4-75c7-bf15-7b1ffebceeaa | Task: testbed | Engine: heuristic | Policy: v1.0.0
+Calls: 62 (subtasks: 1) | Switches: 9 | Cache hit rate: 78.3% | Median latency: 1691 ms
+Actual spend (free-tier keys): $0.000000
+Reference spend (published rates): $0.297310 [uncached=$0.208764, cached=$0.046696, output=$0.041859]
+ESTIMATE (staying pinned to google/gemini-4-hydrogen): $0.348947 [ESTIMATE]
+Model mix:
+  - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: calls=2, in=0, cacheRead=0, out=0, ref=$0.000000, actual=$0.000000
+  - requesty/nvidia/nemotron-3-ultra-550b-a55b: calls=2, in=2230, cacheRead=0, out=132, ref=$0.000827, actual=$0.000000
+  - google/gemini-3.1-flash-lite: calls=36, in=150688, cacheRead=609737, out=2201, ref=$0.056223, actual=$0.000000
+  - google/gemini-3-flash-preview: calls=1, in=14509, cacheRead=0, out=30, ref=$0.007344, actual=$0.000000
+  - google/gemini-4-hydrogen: calls=12, in=97343, cacheRead=330950, out=4992, ref=$0.208276, actual=$0.000000
+  - google/gemini-3.5-flash-lite: calls=9, in=57154, cacheRead=221127, out=344, ref=$0.024640, actual=$0.000000

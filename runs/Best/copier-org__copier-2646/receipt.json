@@ -1,0 +1,85 @@
+{
+  "sessionId": "01a26522-f7b4-75c7-bf15-7b1ffebceeaa",
+  "taskId": "testbed",
+  "policyVersion": "1.0.0",
+  "engineId": "heuristic",
+  "routingEnabled": true,
+  "totalCalls": 62,
+  "subtaskCalls": 1,
+  "switches": 9,
+  "compactions": 0,
+  "actualSpendUsd": 0,
+  "referenceSpendUsd": 0.29731,
+  "referenceSplitUsd": {
+    "uncachedInput": 0.208764,
+    "cachedInput": 0.046696,
+    "cacheWrite": 0,
+    "output": 0.041859
+  },
+  "estimatedPinnedACostUsd": 0.348947,
+  "estimatedPinnedALabel": "ESTIMATE (staying pinned to google/gemini-4-hydrogen)",
+  "cacheHitRate": 0.783,
+  "medianLatencyMs": 1691,
+  "modelMix": [
+    {
+      "modelKey": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "calls": 2,
+      "inputTokens": 0,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0
+    },
+    {
+      "modelKey": "requesty/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 2,
+      "inputTokens": 2230,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 132,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.000827
+    },
+    {
+      "modelKey": "google/gemini-3.1-flash-lite",
+      "calls": 36,
+      "inputTokens": 150688,
+      "cachedReadTokens": 609737,
+      "cacheWriteTokens": 0,
+      "outputTokens": 2201,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.056223
+    },
+    {
+      "modelKey": "google/gemini-3-flash-preview",
+      "calls": 1,
+      "inputTokens": 14509,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 30,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.007344
+    },
+    {
+      "modelKey": "google/gemini-4-hydrogen",
+      "calls": 12,
+      "inputTokens": 97343,
+      "cachedReadTokens": 330950,
+      "cacheWriteTokens": 0,
+      "outputTokens": 4992,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.208276
+    },
+    {
+      "modelKey": "google/gemini-3.5-flash-lite",
+      "calls": 9,
+      "inputTokens": 57154,
+      "cachedReadTokens": 221127,
+      "cacheWriteTokens": 0,
+      "outputTokens": 344,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.02464
+    }
+  ]
+}

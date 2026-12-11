@@ -1,0 +1,148 @@
+{
+    "schema_version": 1,
+    "id": "52585d4f-221c-4aae-9d7e-3c8c53d57ff3",
+    "task_name": "swe-rebench/copier-org__copier-2646",
+    "trial_name": "copier-org__copier-2646__3bf2s4e",
+    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-a/copier-org__copier-2646__3bf2s4e",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "copier-org__copier-2646",
+        "ref": "sha256:dd5a7d3a1c330c52a906bc1e7567bf0e3853dd35dc8b2b4069f33381155af2b5"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "4bee14f80da5327e02eb8c2d20117510127b29725a52c2972518605e9b3b0cdb",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/copier-org__copier-2646",
+            "ref": "sha256:dd5a7d3a1c330c52a906bc1e7567bf0e3853dd35dc8b2b4069f33381155af2b5",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "copier-org__copier-2646__3bf2s4e",
+        "trials_dir": "jobs\\heldout-a",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "google/gemini-4-hydrogen",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0",
+                "reasoning_effort": "high"
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "GEMINI_API_KEY_1": "${GEMINI_API_KEY_1}",
+                "GEMINI_API_KEY_2": "${GEMINI_API_KEY_2}",
+                "GEMINI_API_KEY_3": "${GEMINI_API_KEY_3}",
+                "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}",
+                "REQUESTY_API_KEY": "${REQUESTY_API_KEY}"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "99bcf524-52be-4690-94ef-6fe2c7b58e10",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "google/gemini-4-hydrogen",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 0,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 0,
+        "cost_usd": null,
+        "model_usage": {
+            "google/gemini-4-hydrogen": {
+                "n_input_tokens": 0,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 0,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T14:27:01.153296Z",
+    "finished_at": "2026-12-11T14:30:25.501666Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T14:27:01.353686Z",
+        "finished_at": "2026-12-11T14:27:08.356994Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T14:27:08.356994Z",
+        "finished_at": "2026-12-11T14:29:29.791861Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T14:29:29.791861Z",
+        "finished_at": "2026-12-11T14:29:32.031624Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T14:29:33.310509Z",
+        "finished_at": "2026-12-11T14:30:13.977043Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

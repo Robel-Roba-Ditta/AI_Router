@@ -1,0 +1,147 @@
+{
+    "schema_version": 1,
+    "id": "1ba6b563-bb7c-40d3-8b4c-998546733cf9",
+    "task_name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+    "trial_name": "sigma67__ytmusicapi-909_interfac__w2MvwDy",
+    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-b-rest/sigma67__ytmusicapi-909_interfac__w2MvwDy",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "sigma67__ytmusicapi-909_interface",
+        "ref": "sha256:0ae897d34831274cdc8d8d25139898c0ef06074dc5c72982fac63b3123af9988"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "30375d64af3679e013b1a8aa5e2862d695bb9db11168fa223ba85e745ee5c5ae",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+            "ref": "sha256:0ae897d34831274cdc8d8d25139898c0ef06074dc5c72982fac63b3123af9988",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "sigma67__ytmusicapi-909_interfac__w2MvwDy",
+        "trials_dir": "jobs\\heldout-b-rest",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "GEMINI_API_KEY_1": "${GEMINI_API_KEY_1}",
+                "GEMINI_API_KEY_2": "${GEMINI_API_KEY_2}",
+                "GEMINI_API_KEY_3": "${GEMINI_API_KEY_3}",
+                "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}",
+                "REQUESTY_API_KEY": "${REQUESTY_API_KEY}"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "9ad27966-f913-40f2-81ce-93917b2289e4",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 0,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 0,
+        "cost_usd": null,
+        "model_usage": {
+            "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+                "n_input_tokens": 0,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 0,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T14:44:19.768720Z",
+    "finished_at": "2026-12-11T14:46:57.590955Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T14:44:19.793952Z",
+        "finished_at": "2026-12-11T14:44:26.647926Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T14:44:26.647926Z",
+        "finished_at": "2026-12-11T14:46:22.688020Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T14:46:22.689021Z",
+        "finished_at": "2026-12-11T14:46:40.418241Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T14:46:42.193597Z",
+        "finished_at": "2026-12-11T14:46:46.018682Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

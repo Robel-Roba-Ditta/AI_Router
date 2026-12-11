@@ -1,0 +1,85 @@
+{
+  "sessionId": "01a2654b-6a7f-731d-a633-487db19f5133",
+  "taskId": "testbed",
+  "policyVersion": "1.0.0",
+  "engineId": "heuristic",
+  "routingEnabled": true,
+  "totalCalls": 52,
+  "subtaskCalls": 0,
+  "switches": 17,
+  "compactions": 0,
+  "actualSpendUsd": 0,
+  "referenceSpendUsd": 0.177056,
+  "referenceSplitUsd": {
+    "uncachedInput": 0.150194,
+    "cachedInput": 0.014478,
+    "cacheWrite": 0,
+    "output": 0.012391
+  },
+  "estimatedPinnedACostUsd": 0.453364,
+  "estimatedPinnedALabel": "ESTIMATE (staying pinned to google/gemini-4-hydrogen)",
+  "cacheHitRate": 0.5847,
+  "medianLatencyMs": 2088,
+  "modelMix": [
+    {
+      "modelKey": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "calls": 1,
+      "inputTokens": 0,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0
+    },
+    {
+      "modelKey": "requesty/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 1,
+      "inputTokens": 0,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0
+    },
+    {
+      "modelKey": "google/gemini-3.1-flash-lite",
+      "calls": 21,
+      "inputTokens": 212524,
+      "cachedReadTokens": 264317,
+      "cacheWriteTokens": 0,
+      "outputTokens": 4325,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.066231
+    },
+    {
+      "modelKey": "google/gemini-3-flash-preview",
+      "calls": 1,
+      "inputTokens": 0,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0
+    },
+    {
+      "modelKey": "google/gemini-3.5-flash-lite",
+      "calls": 18,
+      "inputTokens": 25663,
+      "cachedReadTokens": 83281,
+      "cacheWriteTokens": 0,
+      "outputTokens": 627,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.011765
+    },
+    {
+      "modelKey": "google/gemini-4-hydrogen",
+      "calls": 10,
+      "inputTokens": 59574,
+      "cachedReadTokens": 71625,
+      "cacheWriteTokens": 0,
+      "outputTokens": 577,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.09906
+    }
+  ]
+}

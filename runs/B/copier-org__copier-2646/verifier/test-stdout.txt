@@ -1,0 +1,19 @@
+Updated 1 path from 381a569
+ImportError while loading conftest '/testbed/tests/conftest.py'.
+tests/conftest.py:18: in <module>
+    from .helpers import Spawn
+tests/helpers.py:22: in <module>
+    import copier
+copier/__init__.py:9: in <module>
+    from . import _main
+copier/_main.py:47: in <module>
+    from ._subproject import Subproject
+copier/_subproject.py:16: in <module>
+    from ._template import Template
+copier/_template.py:184: in <module>
+    @dataclass(config=ConfigDict(arbitrary_types_allowed=True))
+                      ^^^^^^^^^^
+E   NameError: name 'ConfigDict' is not defined
+Updated 1 path from 381a569
+SWE-rebench results:
+FAILED

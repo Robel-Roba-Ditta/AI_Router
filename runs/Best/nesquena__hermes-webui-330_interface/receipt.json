@@ -1,0 +1,85 @@
+{
+  "sessionId": "01a2656c-41a1-7104-9901-d85fd2fce4e2",
+  "taskId": "testbed",
+  "policyVersion": "1.0.0",
+  "engineId": "heuristic",
+  "routingEnabled": true,
+  "totalCalls": 97,
+  "subtaskCalls": 0,
+  "switches": 16,
+  "compactions": 0,
+  "actualSpendUsd": 0,
+  "referenceSpendUsd": 0.213343,
+  "referenceSplitUsd": {
+    "uncachedInput": 0.146968,
+    "cachedInput": 0.039712,
+    "cacheWrite": 0,
+    "output": 0.02668
+  },
+  "estimatedPinnedACostUsd": 0.764923,
+  "estimatedPinnedALabel": "ESTIMATE (staying pinned to google/gemini-4-hydrogen)",
+  "cacheHitRate": 0.7213,
+  "medianLatencyMs": 1618,
+  "modelMix": [
+    {
+      "modelKey": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "calls": 1,
+      "inputTokens": 0,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0
+    },
+    {
+      "modelKey": "requesty/nvidia/nemotron-3-ultra-550b-a55b",
+      "calls": 2,
+      "inputTokens": 2629,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 91,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.000898
+    },
+    {
+      "modelKey": "google/gemini-3.1-flash-lite",
+      "calls": 40,
+      "inputTokens": 267940,
+      "cachedReadTokens": 430552,
+      "cacheWriteTokens": 0,
+      "outputTokens": 1939,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.080662
+    },
+    {
+      "modelKey": "google/gemini-4-hydrogen",
+      "calls": 3,
+      "inputTokens": 0,
+      "cachedReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0
+    },
+    {
+      "modelKey": "google/gemini-3-flash-preview",
+      "calls": 20,
+      "inputTokens": 81758,
+      "cachedReadTokens": 230054,
+      "cacheWriteTokens": 0,
+      "outputTokens": 2001,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.058385
+    },
+    {
+      "modelKey": "google/gemini-3.5-flash-lite",
+      "calls": 31,
+      "inputTokens": 127687,
+      "cachedReadTokens": 581514,
+      "cacheWriteTokens": 0,
+      "outputTokens": 7058,
+      "actualCostUsd": 0,
+      "referenceCostUsd": 0.073398
+    }
+  ]
+}
