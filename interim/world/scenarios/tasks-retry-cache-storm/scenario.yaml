@@ -1,0 +1,217 @@
+id: tasks-retry-cache-storm
+version: 1.0.3
+world: {id: software/copperline-routing, version: 1.0.0}
+title: "Policy Feature Flag Keeps Serving Frozen Rollout State After Cache Refresh Fails"
+clock_origin: "2026-12-10T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    on_call_for: "Copperline's Pi agent routing platform"
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    goal: "Investigate why policy flag overrides stopped propagating mid-morning, contain the broken rollout safely without wiping telemetry logs or halting engineering workers, and verify recovery."
+    reporter: samir
+    team: "Risk & Fraud"
+    channel: ai-platform
+    when: "12:45"
+    saw: "Risk & Fraud Pi sessions stayed stuck on an old morning policy rollout state even after AI Platform tried lowering the rollout percentage at 11:30."
+    impact: "Engineers keep hitting unwanted experimental flag behavior and token spend stays elevated while rollout adjustments fail to take effect."
+    ask: "Can you find why feature flag updates stopped taking effect after 10:30 and restore a safe flag state?"
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 6304}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-flag-stall, at: {t_virtual_ms: 5400000}, effect: {type: noop, params: {}}}
+  - {id: b-ci-deploy, at: {t_virtual_ms: 11400000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 16200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-samir-followup}}
+
+personas:
+  - id: samir
+    role: engineering-lead
+    display_name: "Samir · Risk & Fraud"
+    tone: Focused on predictable policy rollouts and safe containment for Risk & Fraud engineers.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "Policy flag changes propagated every few minutes in early morning testing, but stopped changing after 10:30."}
+      - {id: f-102, text: "Risk & Fraud sessions kept getting the same morning flag evaluation well past the 5-minute flag TTL even after the 11:30 adjustment."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, started, rollout, morning, timeline]}
+      - {fact_id: f-102, when_asked_about: [ttl, flag, evaluation, adjustment, behavior]}
+    fallback_reply: "Risk & Fraud only observes that policy flag changes stopped applying after 10:30. Check the feature-flag observations and ask AI Platform."
+    suggested_questions:
+      - {text: "When did policy flag updates stop propagating to Risk & Fraud?", about: [when]}
+      - {text: "Did the 11:30 adjustment change what Pi sessions received?", about: [ttl]}
+    card:
+      background: "Engineering lead for Copperline's Risk & Fraud team, monitoring Pi rollout stability and team spend."
+      responsibilities: ["Risk & Fraud reliability", "safe rollout containment", "team Pi spend"]
+      saw:
+        - {at: "12:45", what: "Risk & Fraud Pi sessions stayed stuck on an old morning policy rollout state even after AI Platform tried lowering the rollout percentage at 11:30.", about: [flag, rollout, policy]}
+        - {at: "13:30", what: "Evaluations are still serving the frozen morning flag value across Risk & Fraud.", about: [followup, frozen]}
+      knows:
+        - "DevEx updated a CI test timeout at 12:10, long after flag propagation froze at 10:30."
+        - "Tomas on AI Platform owns Policy & feature flags (flags) and knows the kill-switch procedure."
+      normal:
+        - "Under normal operation, flags refreshes every 5 minutes and rollout changes propagate promptly."
+      relationships:
+        - {person: tomas, note: "AI Platform engineer owning Policy & feature flags and copperline-router rollouts"}
+
+  - id: tomas
+    role: platform-engineer
+    display_name: "Tomas · AI Platform"
+    tone: Direct and cautious; checks flag observations before pulling emergency switches.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "At 12:10 DevEx pushed a minor CI test timeout adjustment; flag propagation had already stopped refreshing at 10:30."}
+      - id: f-202
+        text: "The flags observations show cache refresh stalled around 10:30, leaving the service serving an outdated rollout evaluation past its 5-minute TTL. Engaging the kill switch on flags halts the frozen cached rollout safely."
+        requires_evidence_ids: [ev-flags-obs]
+      - {id: f-203, text: "Pausing batch task workers or resetting request-log will not stop frozen flag evaluations and disrupts unrelated workflows or audit trails."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [ci, deploy, timeout, devex]}
+      - {fact_id: f-202, when_asked_about: [flags, observations, refresh, ttl, kill, frozen, rollout]}
+      - {fact_id: f-203, when_asked_about: [tasks, pause, reset, log]}
+    fallback_reply: "Inspect the flags and router observations first, then ask me about flag cache refresh or the 12:10 CI change."
+    suggested_questions:
+      - {text: "Did the 12:10 CI change break flag propagation?", about: [ci]}
+      - {text: "What do the flags observations show about cache refresh?", about: [flags]}
+    card:
+      background: "Senior AI Platform engineer at Copperline owning routing-policy rollouts and the feature-flag service (flags)."
+      responsibilities: ["Policy & feature flags", "routing-policy rollouts", "AI Platform on-call"]
+      saw:
+        - {at: "10:30", what: "Flag cache refresh job stopped refreshing evaluated entries while ramped rollout was active."}
+        - {at: "12:10", what: "DevEx updated CI runner integration timeout."}
+      knows:
+        - "Feature-flag service caches evaluations with a 5-minute TTL and relies on background refresh."
+        - "When flag refresh fails under an active rollout, pulling the kill switch on flags stops serving outdated evaluations immediately."
+      normal:
+        - "Normally cache_refresh is active with 5-minute TTL so flag evaluations never go outdated."
+      relationships:
+        - {person: samir, note: "Risk & Fraud lead reporting stuck rollout evaluations"}
+
+evidence:
+  - id: ev-msg-samir
+    component_id: flags
+    kind: message
+    title: "Samir · #ai-platform"
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: "Samir · Risk & Fraud"
+        text: "Risk & Fraud Pi sessions stayed stuck on an old morning policy rollout state even after AI Platform tried lowering the rollout percentage at 11:30."
+
+  - id: ev-msg-samir-followup
+    component_id: flags
+    kind: message
+    title: "Samir · Follow-up"
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: "Samir · Risk & Fraud"
+        text: "Evaluations are still serving the frozen morning flag value across Risk & Fraud. Please restore a safe state."
+
+  - id: ev-flags-obs
+    component_id: flags
+    kind: log
+    title: "Policy & feature flags observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: flags}}
+
+  - id: ev-router-obs
+    component_id: router
+    kind: log
+    title: "Copperline routing plugin observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: router}}
+
+  - id: ev-meter-obs
+    component_id: meter
+    kind: metric
+    title: "Token usage & billing meter observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: meter}}
+
+  - id: ev-tasks-obs
+    component_id: tasks
+    kind: log
+    title: "Pi agent task runner observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: tasks}}
+
+  - id: ev-ci-changes
+    component_id: ci-runner
+    kind: audit_row
+    title: "DevEx CI & platform recent deploy log"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, component, change, actor]
+        rows:
+          - ["12:10:19", "ci-runner", "pytest_step_timeout_s 120 -> 180", "devex-bot"]
+          - ["10:30:05", "flags", "cache refresh daemon stopped polling origin store", "flags-watcher"]
+        note: "Deployment and service watcher log, newest first."
+
+  - id: ev-flag-runbook
+    component_id: runbooks
+    kind: log
+    title: "Feature-flag cache TTL & kill-switch runbook"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Copperline flags service uses cache_refresh: true and cache_ttl_min: 5 with 30m ramp intervals."
+          - "If background refresh stops while a ramped rollout is non-zero, clients receive frozen cached flag values past the 5-minute TTL."
+          - "Runbook procedure: verify flags observations confirm outdated cache state, then pull flags kill-switch to halt serving frozen rollout values safely."
+        note: "Copperline AI Platform Feature-Flag Runbook (checked 2026-12-10)."
+
+actions:
+  - id: flags-kill-switch
+    component_id: flags
+    title: "Engage feature-flag kill switch"
+    description: "Activates the kill switch on Copperline's feature-flag service so outdated cached rollout evaluations stop serving immediately."
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: flags, action: kill_switch, params: {}}}
+
+  - id: tasks-pause-processes
+    component_id: tasks
+    title: "Pause automated task runner processes"
+    description: "Halts background Pi task-runner worker processes globally without addressing the feature-flag service."
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: tasks, action: pause_processes, params: {}}}
+
+  - id: ci-restart
+    component_id: ci-runner
+    title: "Restart CI runner"
+    description: "Restarts the background pytest and integration test harness."
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: ci-runner}}
+
+  - id: reset-request-log
+    component_id: request-log
+    title: "Reset request telemetry stream"
+    description: "Recreates the request-log topic immediately, wiping active telemetry buffers and audit history."
+    target_kinds: [message_log]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: topic.recreate, params: {component_id: request-log}}

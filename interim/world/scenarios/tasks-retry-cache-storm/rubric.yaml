@@ -1,0 +1,27 @@
+version: 1.0.0
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: []
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-samir}}
+  - {tool: read_evidence, args: {evidence_id: ev-flags-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-router-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-meter-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-flag-runbook}}
+  - {tool: ask_person, args: {persona_id: samir, question: "When did policy flag updates stop propagating to Risk & Fraud?"}}
+  - {tool: ask_person, args: {persona_id: tomas, question: "What do the flags observations show about cache refresh?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-flags-obs}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-router-obs}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-meter-obs}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: flags
+      mechanism: stale_cache
+      summary: "The feature-flag service stopped refreshing its cache around 10:30 while a rollout was active, keeping Risk & Fraud pinned to an outdated flag evaluation past the 5-minute TTL until the kill switch was engaged."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 9000}}
+  - {tool: execute_action, args: {action_id: flags-kill-switch, params: {}}}
+  - {tool: wait, args: {ms: 600000}}
+  - {tool: end_run, args: {}}

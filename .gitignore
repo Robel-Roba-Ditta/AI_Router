@@ -1,0 +1,24 @@
+# Secrets & local environment (NEVER commit API keys!)
+.env
+.env.*
+!.env.example
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Python caches
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# Harbor temporary jobs outside committed runs/
+jobs/
+.harbor/

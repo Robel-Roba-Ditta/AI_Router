@@ -1,0 +1,247 @@
+# Copperline Agent Platform — World v2 (software domain)
+# Healthy baseline description only: contains zero faults, incidents, or answers.
+# Fictional company details are marked [Fictional]. Official provider/Pi specs are marked [Documented].
+id: software/copperline-routing
+version: 1.0.0
+domain: software
+title: Copperline Agent Platform
+description: |
+  Copperline [Fictional] is a mid-size B2B payments company whose ~45 engineers (Payments Ledger,
+  Checkout API, Risk & Fraud, and DevEx teams) run the Pi terminal coding agent (`pi`) on feature
+  work, bug fixes, PR reviews, and integration test suites.
+
+  ## Routing Plugin (`copperline-router`) [Fictional deployment; grounded in Documented Pi API]
+  - Loaded into every engineer's Pi session via the Pi Extension API (`https://docs.pi.dev/latest/extensions`).
+  - Policy file (`routing-policy.yaml`, managed by AI Platform): maps task tiers (`trivial`, `standard`,
+    `complex`, `escalation`) to candidate models, budget ceilings, and step-up / step-down rules.
+  - Decision engines:
+    1. Task classifier: inspects prompt cues and sub-task metadata to choose an initial tier.
+    2. Switch-cost estimator: evaluates candidate model switches mid-session.
+    3. Escalation engine: steps up after repeated tool/test failures or steps down on simple follow-ups.
+  - Commands & records: `/route` prints the active model, policy version, and latest decision; every
+    routing evaluation emits a `decision-record` event into the telemetry pipeline.
+  - Note: Copperline's local plugin code repository is not yet implemented as of 2026-12-10; plugin
+    interfaces reflect the Week 1 architecture spec and documented Pi extension hooks.
+
+  ## Model Pool, Pricing & Prompt Cache Behavior [Documented, checked 2026-12-10]
+  - **Anthropic (`https://platform.claude.com/en/docs/build-with-claude/prompt-caching`,
+    `https://platform.claude.com/docs/en/about-claude/pricing`):**
+    - Pool models (USD per 1M tokens): `claude-sonnet-4-5` ($3.00 input / $15.00 output),
+      `claude-haiku-4-5` ($1.00 input / $5.00 output), `claude-opus-4-5` ($5.00 input / $25.00 output).
+    - Prompt cache pricing multipliers: 5-minute cache write = 1.25x base input ($3.75/M on Sonnet 4.5,
+      $1.25/M on Haiku 4.5); cache read = 0.1x base input ($0.30/M on Sonnet 4.5, $0.10/M on Haiku 4.5).
+    - Default cache lifetime: 5 minutes, refreshed on cache hit; response generation time (from request
+      start) counts against the 5-minute TTL. Optional 1-hour TTL writes at 2x base input.
+    - Prompt caches are isolated per model: changing models mid-session misses the cache and triggers
+      a new cache write on the destination model.
+  - **OpenAI (`https://developers.openai.com/api/docs/guides/prompt-caching.md`):**
+    - Automatic prompt caching activates for prefixes >= 1,024 tokens in 128-token increments, reported
+      under `prompt_tokens_details.cached_tokens`.
+    - Standard in-memory retention lasts ~5-10 minutes of inactivity (up to ~1 hour off-peak).
+    - Reference rates: GPT-4o ($2.50 input / $1.25 cached / $10.00 output), GPT-4.1 ($2.00 input / $0.50
+      cached / $8.00 output), GPT-5 ($1.25 input / $0.125 cached / $10.00 output) with no extra cache
+      write fee on standard automatic caching.
+
+  ## Pi Runtime Mechanics [Documented: https://docs.pi.dev/latest/extensions, checked 2026-12-10]
+  - `pi.setModel(model)` switches the session model and records it in session history so `/resume`
+    restores that model without altering global defaults.
+  - `model_select` fires on `/model`, `Ctrl+P`, and `pi.setModel()`, **not** on session restore
+    (`session_start` fires with `reason: "resume"`).
+  - `cacheWarming` (`off` | `streaming` | `idle`) and `cache_warming_decision` control periodic
+    keep-alive calls when a model declares a cache TTL and estimated savings exceed threshold.
+
+  ## Gateway, CI, Observability & Ownership [Fictional Copperline Platform]
+  - **Gateway (`pi-gateway`):** LiteLLM/Envoy proxy between Pi and providers; enforces org keys and
+    emits request/token logs. Owner: Platform Infra (`#oncall-infra-gateway`).
+  - **CI (`ci-runner`):** GitHub Actions + local `pytest` / ledger integration harness. Owner: DevEx
+    (`#oncall-devex`).
+  - **Observability:**
+    - `request-log`: raw per-call API usage (`input_tokens`, `cache_creation_input_tokens`,
+      `cache_read_input_tokens`, latency, HTTP status). Read in OpenObserve / Grafana Logs.
+    - `trace-store`: hourly OTel spans + router `decision-record` events. Read in Tempo / Trace Explorer.
+    - `usage-table` & `cost-dashboard`: hourly token spend, cache hit/write ratios, team attribution, and
+      budget alerts (`#alerts-ai-cost`). Owner: FinOps + AI Platform (`#oncall-finops`, `#oncall-ai-platform`).
+    - `flags`: policy rollouts and kill-switches. Owner: AI Platform (`#oncall-ai-platform`).
+    - `provider`: external vendor APIs (Anthropic, OpenAI). Owner: AI Platform + Vendor Status (`#oncall-ai-platform`).
+components:
+  - id: tasks
+    use: software/task-runner@1.0.0
+    title: Pi agent sessions (engineers)
+  - id: router
+    use: software/model-router@1.0.0
+    title: Copperline routing plugin
+  - id: provider
+    use: software/llm-provider@1.0.0
+    title: Model provider pool (Anthropic & OpenAI)
+  - id: meter
+    use: software/usage-meter@1.0.0
+    title: Token usage & billing meter
+  - id: flags
+    use: software/feature-flag-service@1.0.0
+    title: Policy & feature flags
+  - id: pi-gateway
+    use: builtin/gateway@1
+    title: LLM gateway (litellm-proxy)
+    props:
+      team: infra-gateway
+      stat: p99 180 ms
+      config:
+        - [Proxy, LiteLLM + Envoy]
+        - [Timeout, "300 s"]
+        - [Retries, "2 (429/5xx only)"]
+        - [Pager, "#oncall-infra-gateway"]
+      card:
+        purpose: Org API proxy between Pi clients and Anthropic/OpenAI endpoints; attaches trace IDs and records HTTP status/latency.
+        owner: "Platform Infra (#oncall-infra-gateway)"
+        schedule: Always on
+        quirks:
+          - Retries only HTTP 429 and 5xx responses, never 200 completions.
+  - id: ci-runner
+    use: builtin/worker@1
+    title: CI & local test runner
+    props:
+      team: devex
+      stat: pytest + integration suites
+      config:
+        - [Runner, "GitHub Actions + local pytest"]
+        - [Typical suite duration, "90 s (unit) / 6-8 min (full ledger integration)"]
+        - [Pager, "#oncall-devex"]
+      card:
+        purpose: Runs unit and payments-ledger integration tests triggered by engineers locally inside Pi or in CI.
+        owner: "DevEx (#oncall-devex)"
+        schedule: On PR push and on-demand from Pi tool calls
+        quirks:
+          - Full payments-ledger integration suites take 6-8 minutes and block the Pi turn until completion.
+  - id: request-log
+    use: builtin/message_log@1
+    title: Gateway request & usage log
+    props:
+      team: observability
+      stat: 120 req/min
+      partitions: 1
+      rate_per_min: 120
+      retention_hours: 24
+      config:
+        - [Retention, "24 h hot"]
+        - [Fields, "request_id, model, input_tokens, cache_creation_input_tokens, cache_read_input_tokens, status"]
+        - [Pager, "#oncall-observability"]
+      card:
+        purpose: Raw per-request log stream emitting model ID, provider usage tokens, latency, and retry count.
+        owner: "Observability (#oncall-observability)"
+        schedule: Continuous stream
+  - id: trace-store
+    use: builtin/object_store@1
+    title: OTel trace & decision-record sink
+    props:
+      team: observability
+      stat: hourly Parquet
+      role: sink
+      source: request-log
+      files: hourly_parquet
+      config:
+        - [Path, "s3://copperline-otel-traces/"]
+        - [Spans, "pi.turn, router.decision, llm.request"]
+        - [Pager, "#oncall-observability"]
+      card:
+        purpose: Archives OTel spans pairing Pi session IDs, router decision records, and gateway LLM calls.
+        owner: "Observability (#oncall-observability)"
+        schedule: Flushed hourly
+  - id: usage-table
+    use: builtin/table@1
+    title: Hourly LLM usage table
+    props:
+      team: finops
+      stat: partitioned by hour
+      source: trace-store
+      partitioned_by: hour
+      config:
+        - [Warehouse, ClickHouse / Parquet]
+        - [Attribution, "team, session_id, model, token_type"]
+        - [Pager, "#oncall-finops"]
+      card:
+        purpose: Aggregates hourly token counts (uncached input, cache write, cache read, output) and USD cost per team.
+        owner: "FinOps (#oncall-finops)"
+        schedule: Refreshed every 15 min
+  - id: cost-dashboard
+    use: builtin/dashboard@1
+    title: LLM cost & cache dashboard
+    props:
+      team: finops
+      stat: "$18/hr baseline"
+      source: usage-table
+      metric: hourly_llm_cost_cents
+      ratio_bp: 10000
+      config:
+        - [Alerts, "#alerts-ai-cost (> $45/hr or cache_write_ratio > 35%)"]
+        - [Owner, "FinOps & AI Platform"]
+        - [Pager, "#oncall-finops"]
+      card:
+        purpose: Primary Grafana cost dashboard showing hourly spend by team, model mix, and cache read vs. cache write ratio.
+        owner: "FinOps (#oncall-finops)"
+        schedule: 1-minute refresh; alerts route to #alerts-ai-cost
+  - id: runbooks
+    use: builtin/knowledge_base@1
+    title: Copperline AI platform docs & pricing
+    props:
+      team: ai-platform
+      stat: 3 reference docs
+      config:
+        - [Owner, "AI Platform (#oncall-ai-platform)"]
+      card:
+        purpose: Authoritative internal docs covering component owners, pagers, routing plugin spec, and provider pricing/caching rules.
+        owner: "AI Platform (#oncall-ai-platform)"
+      docs:
+        - id: kb-ownership-pagers
+          title: Component Ownership & On-Call Pagers [Fictional]
+          kind: runbook
+          owner: ai-platform
+          updated: "2026-12-10"
+          status: current
+          keywords: [owner, pager, oncall, team, dashboard, traces]
+          lines:
+            - "tasks (Pi CLI sessions) -> Engineering teams; tooling support: DevEx (#oncall-devex)"
+            - "router (copperline-router plugin) -> AI Platform (#oncall-ai-platform)"
+            - "flags (routing-policy.yaml & feature flags) -> AI Platform (#oncall-ai-platform)"
+            - "meter (usage & billing meter) -> FinOps (#oncall-finops)"
+            - "pi-gateway (LiteLLM/Envoy proxy) -> Platform Infra (#oncall-infra-gateway)"
+            - "ci-runner (GitHub Actions / pytest) -> DevEx (#oncall-devex)"
+            - "request-log & trace-store -> Observability (#oncall-observability)"
+            - "usage-table & cost-dashboard -> FinOps (#oncall-finops); alerts in #alerts-ai-cost"
+            - "provider (Anthropic & OpenAI APIs) -> External vendor; escalation via #oncall-ai-platform"
+        - id: kb-provider-pricing-caching
+          title: Model Pool Pricing & Prompt Caching Reference [Documented 2026-12-10]
+          kind: policy
+          owner: ai-platform
+          updated: "2026-12-10"
+          status: current
+          keywords: [pricing, cache, anthropic, openai, ttl, multiplier]
+          lines:
+            - "Anthropic Prompt Caching (https://platform.claude.com/en/docs/build-with-claude/prompt-caching):"
+            - "  Default cache TTL = 5 minutes, refreshed on cache hit; response generation time counts against TTL."
+            - "  5-minute cache write = 1.25x base input; cache read = 0.1x base input (90% discount)."
+            - "  Claude Sonnet 4.5: $3.00/M input, $3.75/M 5m cache write, $0.30/M cache read, $15.00/M output."
+            - "  Claude Haiku 4.5: $1.00/M input, $1.25/M 5m cache write, $0.10/M cache read, $5.00/M output."
+            - "  Claude Opus 4.5: $5.00/M input, $6.25/M 5m cache write, $0.50/M cache read, $25.00/M output."
+            - "  Caches are per-model: switching models mid-session misses cache and incurs a new cache write."
+            - "OpenAI Prompt Caching (https://developers.openai.com/api/docs/guides/prompt-caching.md):"
+            - "  Automatic caching activates at >= 1,024 tokens in 128-token blocks; reported in prompt_tokens_details.cached_tokens."
+            - "  Standard retention ~5-10 min inactivity (up to ~1 hr off-peak); no extra write fee on GPT-4o/4.1/5."
+        - id: kb-pi-router-spec
+          title: Pi Extension & Copperline Router Architecture [Documented + Fictional]
+          kind: policy
+          owner: ai-platform
+          updated: "2026-12-10"
+          status: current
+          keywords: [pi, router, setmodel, model_select, resume, cache_warming_decision]
+          lines:
+            - "Pi Extension API (https://docs.pi.dev/latest/extensions, documented 2026-12-10):"
+            - "  pi.setModel(model) saves the selected model in session history and restores it on resume."
+            - "  model_select fires on /model, Ctrl+P, and pi.setModel(), NOT when a session is restored on resume (session_start fires with reason='resume')."
+            - "  cacheWarming setting (off | streaming | idle) and cache_warming_decision event govern keep-alive refreshes."
+            - "Copperline router plugin [Fictional]: exposes /route, reads routing-policy.yaml, runs task-classifier, switch-cost-estimator, and escalation-engine, and logs decision-record events."
+connectors:
+  - {id: tasks-to-router, from: tasks.tasks_out, to: router.tasks_in, kind: query}
+  - {id: router-to-provider, from: router.requests_out, to: provider.requests_in, kind: query}
+  - {id: provider-to-router, from: provider.responses_out, to: router.responses_in, kind: query}
+  - {id: router-to-tasks, from: router.results_out, to: tasks.results_in, kind: query}
+  - {id: provider-usage, from: provider.usage_out, to: meter.usage_in, kind: stream}

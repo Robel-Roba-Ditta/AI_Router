@@ -1,0 +1,217 @@
+id: provider-rate-limit-throttle
+version: 1.0.2
+world: {id: software/copperline-routing, version: 1.0.0}
+title: "Cached Token Discounts Disappear After Upstream Usage Schema Shift"
+clock_origin: "2026-12-10T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    on_call_for: "Copperline's Pi agent routing platform"
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    goal: "Identify why cached token discounts vanished and inflated hourly LLM spend, restore accurate v1 usage reporting, and leave the platform stable."
+    reporter: devon
+    team: "Checkout API"
+    channel: ai-platform
+    when: "12:50"
+    saw: "Checkout API prompt-cache hit ratios look normal in Pi, yet our hourly LLM bill jumped nearly fourfold starting around 10:30 under unpinned provider responses."
+    impact: "FinOps cost alerts are firing on Checkout API sessions and engineers are pausing long coding sessions to avoid blowing the team budget."
+    ask: "Can you trace why cached token reads stopped discounting since 10:30 and restore v1 usage accounting?"
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 5219}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-contract-shift, at: {t_virtual_ms: 5400000}, effect: {type: noop, params: {}}}
+  - {id: b-gateway-tune, at: {t_virtual_ms: 9900000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 16200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-devon-followup}}
+
+personas:
+  - id: devon
+    role: engineering-lead
+    display_name: "Devon · Checkout API"
+    tone: Concise and focused on budget attribution and prompt cache efficiency.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "Billing matched cache discounts until 10:30, when the metered spend per session jumped sharply without higher token counts."}
+      - {id: f-102, text: "Long Checkout API sessions keep the same model and prefix under 5 minutes, so cache discounts should still apply."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, started, morning, timeline, billing]}
+      - {fact_id: f-102, when_asked_about: [cache, prefix, model, session, spend]}
+    fallback_reply: "I run Checkout API, not the LLM gateway or usage meter. We only see normal sessions costing way more since 10:30."
+    suggested_questions:
+      - {text: "When did Checkout API billing jump relative to token volume?", about: [when]}
+      - {text: "Are Checkout API sessions switching models or letting caches expire?", about: [cache]}
+    card:
+      background: "Engineering lead for Copperline's Checkout API team. Team relies on Pi for API refactors and test suites."
+      responsibilities: ["checkout API reliability", "PR turnaround", "team Pi velocity"]
+      saw:
+        - {at: "12:50", what: "Checkout API prompt-cache hit ratios look normal in Pi, yet our hourly LLM bill jumped nearly fourfold starting around 10:30 under unpinned provider responses.", about: [billing, spend, cache]}
+        - {at: "13:30", what: "Two more engineers just had routine PR sessions billed at full uncached rates.", about: [followup, billed]}
+      knows:
+        - "Checkout API concurrency stayed steady at normal morning load and sessions did not switch models."
+        - "Priya on Platform Infra manages pi-gateway and can confirm whether proxy headers or upstream versions shifted."
+      normal:
+        - "Normally cached reads are billed at 0.1x base input on Anthropic or 0.1x-0.5x on OpenAI automatic caching."
+      relationships:
+        - {person: priya, note: "Platform Infra engineer owning pi-gateway proxy and upstream provider headers"}
+
+  - id: priya
+    role: platform-engineer
+    display_name: "Priya · Platform Infra"
+    tone: Methodical, reads raw headers, meter config, and provider observations before acting.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "At 11:45 we tuned pi-gateway keepalive pooling for idle TLS sockets; the billing discrepancy started over an hour earlier at 10:30."}
+      - id: f-202
+        text: "The provider telemetry shows unpinned requests shifted onto a newer contract version at 10:30 whose telemetry payload keys no longer match the usage meter's cached_tokens expectation. Pinning the provider API version back to v1 restores standard v1 usage accounting."
+        requires_evidence_ids: [ev-provider-obs]
+      - {id: f-203, text: "usage-meter expects cached_tokens per the v1 price sheet, so altered upstream payload keys fall back to full 1.0x uncached billing."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [gateway, keepalive, change, pool]}
+      - {fact_id: f-202, when_asked_about: [provider, version, v1, contract, observations, pin, payload]}
+      - {fact_id: f-203, when_asked_about: [meter, cached_tokens, billing, price]}
+    fallback_reply: "Inspect the provider and meter observations first, then ask me about specific deploys or API version headers."
+    suggested_questions:
+      - {text: "Did the 11:45 pi-gateway pool tuning trigger the billing spike?", about: [gateway]}
+      - {text: "What do the provider observations show about API version and payload keys?", about: [provider]}
+    card:
+      background: "Platform Infra engineer at Copperline owning pi-gateway (LiteLLM/Envoy proxy) and upstream provider connectivity."
+      responsibilities: ["pi-gateway operations", "org API keys", "upstream provider headers"]
+      saw:
+        - {at: "10:30", what: "Upstream provider version shifted for unpinned clients while gateway keepalive tuning had not happened yet."}
+        - {at: "11:45", what: "Applied routine idle TLS pool tuning on pi-gateway."}
+      knows:
+        - "pi-gateway forwards requests without an explicit API version pin unless pinned to v1."
+        - "usage-meter looks up cached_field: cached_tokens on streaming usage events."
+      normal:
+        - "With pinned v1 API responses, provider emits cached_tokens and meter applies the 10% cached rate cleanly."
+      relationships:
+        - {person: devon, note: "Checkout API lead reporting inflated Pi token charges"}
+
+evidence:
+  - id: ev-msg-devon
+    component_id: tasks
+    kind: message
+    title: "Devon · #ai-platform"
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: "Devon · Checkout API"
+        text: "Checkout API prompt-cache hit ratios look normal in Pi, yet our hourly LLM bill jumped nearly fourfold starting around 10:30 under unpinned provider responses."
+
+  - id: ev-msg-devon-followup
+    component_id: tasks
+    kind: message
+    title: "Devon · Follow-up"
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: "Devon · Checkout API"
+        text: "Another round of PR reviews just got billed at full base input rates despite warm prompt prefixes. Any fix?"
+
+  - id: ev-provider-obs
+    component_id: provider
+    kind: metric
+    title: "Model provider pool observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: provider}}
+
+  - id: ev-router-obs
+    component_id: router
+    kind: log
+    title: "Copperline routing plugin observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: router}}
+
+  - id: ev-tasks-obs
+    component_id: tasks
+    kind: log
+    title: "Pi agent task runner observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: tasks}}
+
+  - id: ev-meter-obs
+    component_id: meter
+    kind: metric
+    title: "Token usage & billing meter observations"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: meter}}
+
+  - id: ev-gateway-changes
+    component_id: pi-gateway
+    kind: audit_row
+    title: "pi-gateway recent infrastructure changes"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, component, change, actor]
+        rows:
+          - ["11:45:10", "pi-gateway", "idle_tls_pool_max 64 -> 96", "priya"]
+          - ["09:15:02", "ci-runner", "pytest integration fixture image rebuilt", "devex-bot"]
+        note: "Most recent platform changes recorded in change log, newest first."
+
+  - id: ev-cache-ttl-note
+    component_id: runbooks
+    kind: log
+    title: "Provider usage reporting & caching price reference"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "OpenAI Prompt Caching docs: cached tokens appear under prompt_tokens_details.cached_tokens ($0.125/M on GPT-5, $0.50/M on GPT-4.1 vs $1.25-$2.00 uncached)."
+          - "Anthropic Prompt Caching docs: cache reads cost 0.1x base input ($0.30/M on Sonnet 4.5 vs $3.00/M uncached)."
+          - "Copperline usage-meter reads cached_field: cached_tokens on v1 responses; unpinned provider contract shifts break cached discount attribution."
+        note: "Documented prompt caching pricing and Copperline meter notes (checked 2026-12-10)."
+
+actions:
+  - id: provider-pin-v1
+    component_id: provider
+    title: "Pin provider API version to v1"
+    description: "Pins upstream provider API requests on Copperline's key to the v1 contract instead of floating default."
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: provider, action: pin_api_version, params: {version: "v1"}}}
+
+  - id: gateway-rollback
+    component_id: pi-gateway
+    title: "Roll back pi-gateway TLS pool tuning"
+    description: "Reverts the 11:45 idle_tls_pool_max adjustment from 96 back to 64."
+    target_kinds: [gateway]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: pi-gateway}}
+
+  - id: ci-restart
+    component_id: ci-runner
+    title: "Restart CI runner"
+    description: "Restarts the background pytest and integration harness worker."
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: ci-runner}}
+
+  - id: reset-request-log
+    component_id: request-log
+    title: "Reset request telemetry stream"
+    description: "Recreates the request-log topic immediately, wiping active telemetry buffers and audit history."
+    target_kinds: [message_log]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: topic.recreate, params: {component_id: request-log}}

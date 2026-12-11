@@ -1,0 +1,158 @@
+version: "1.0.0"
+pricing_checked_at: "2026-12-11"
+pin:
+  pi_package: "@earendil-works/pi-coding-agent"
+  pi_version: "1.8.0"
+  harbor_version: "0.28.0"
+  harbor_agent: "pi"
+
+tiers:
+  - economy
+  - standard
+  - strong
+
+models:
+  economy:
+    provider: openrouter
+    id: nvidia/nemotron-3-ultra-550b-a55b:free
+    thinking_level: medium
+    context_window: 1000000
+    max_tokens: 32768
+    cache_ttl_sec: 300
+    min_cache_tokens: 512
+    reference_prices_per_1m_usd:
+      input: 0.30
+      output: 1.20
+      cache_read: 0.06
+      cache_write: 0.00
+    actual_prices_per_1m_usd:
+      input: 0.00
+      output: 0.00
+      cache_read: 0.00
+      cache_write: 0.00
+    fallback_routes:
+      - provider: requesty
+        id: nvidia/nemotron-3-ultra-550b-a55b
+        thinking_level: medium
+        cache_ttl_sec: 300
+        min_cache_tokens: 512
+        reference_prices_per_1m_usd:
+          input: 0.30
+          output: 1.20
+          cache_read: 0.06
+          cache_write: 0.00
+        actual_prices_per_1m_usd:
+          input: 0.00
+          output: 0.00
+          cache_read: 0.00
+          cache_write: 0.00
+
+  standard:
+    provider: google
+    id: gemini-3.5-flash
+    thinking_level: medium
+    context_window: 1048576
+    max_tokens: 65536
+    cache_ttl_sec: 1800
+    min_cache_tokens: 1024
+    reference_prices_per_1m_usd:
+      input: 1.50
+      output: 9.00
+      cache_read: 0.15
+      cache_write: 0.00
+    actual_prices_per_1m_usd:
+      input: 0.00
+      output: 0.00
+      cache_read: 0.00
+      cache_write: 0.00
+    key_env_pool:
+      - GEMINI_API_KEY_2
+      - GEMINI_API_KEY_1
+      - GEMINI_API_KEY_3
+      - GEMINI_API_KEY
+
+  strong:
+    provider: google
+    id: gemini-4-hydrogen
+    thinking_level: high
+    context_window: 1048576
+    max_tokens: 65536
+    cache_ttl_sec: 1800
+    min_cache_tokens: 1024
+    reference_prices_per_1m_usd:
+      input: 1.50
+      output: 7.50
+      cache_read: 0.075
+      cache_write: 0.00
+    actual_prices_per_1m_usd:
+      input: 0.00
+      output: 0.00
+      cache_read: 0.00
+      cache_write: 0.00
+    key_env_pool:
+      - GEMINI_API_KEY_2
+      - GEMINI_API_KEY_1
+      - GEMINI_API_KEY_3
+      - GEMINI_API_KEY
+
+budgets:
+  max_reference_cost_usd_per_task: 1.50
+  warn_reference_cost_usd_per_task: 0.75
+  cap_tier_when_over_budget: economy
+
+latency:
+  target_p50_ms: 8000
+  slow_call_threshold_ms: 20000
+
+floors:
+  default_min_tier: economy
+  fail_closed_tier: strong
+  sensitive_path_globs:
+    - "**/payments/**"
+    - "payments/**"
+    - "**/auth/**"
+    - "auth/**"
+    - "**/ledger/**"
+    - "ledger/**"
+    - "**/settlement/**"
+    - "settlement/**"
+    - "**/crypto/**"
+    - "crypto/**"
+    - "**/security/**"
+    - "security/**"
+    - "**/.env*"
+    - ".env*"
+    - "**/migrations/**"
+    - "migrations/**"
+  sensitive_path_min_tier: strong
+  subtask_min_tier:
+    architect: strong
+    security_review: strong
+    review: standard
+    implement: economy
+    search_summary: economy
+
+step_up:
+  consecutive_command_failures_for_plus_one: 2
+  consecutive_command_failures_for_strong: 3
+  same_file_edits_for_plus_one: 3
+  consecutive_model_errors_for_plus_one: 2
+  turns_without_progress_for_plus_one: 4
+
+step_down:
+  clean_tool_successes_required: 3
+  compaction_summary_tier: economy
+
+switching:
+  min_turns_between_non_error_switches: 2
+  expected_remaining_calls_for_payback: 3
+  assumed_output_tokens_per_call: 500
+  require_positive_amortized_savings_on_downgrade: true
+
+failover:
+  backoff_base_ms: 750
+  backoff_max_ms: 4000
+  max_retries_per_turn: 4
+  on_413_action: switch_provider_to_higher_context
+  on_429_action: rotate_key_then_failover_provider
+  on_503_retries_before_failover: 1

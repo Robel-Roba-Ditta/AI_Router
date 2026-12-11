@@ -1,0 +1,27 @@
+version: 1.0.0
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: []
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-devon}}
+  - {tool: read_evidence, args: {evidence_id: ev-provider-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-router-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-meter-obs}}
+  - {tool: read_evidence, args: {evidence_id: ev-cache-ttl-note}}
+  - {tool: ask_person, args: {persona_id: devon, question: "When did Checkout API billing jump relative to token volume?"}}
+  - {tool: ask_person, args: {persona_id: priya, question: "What do the provider observations show about API version and payload keys?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-obs}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-meter-obs}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-router-obs}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: provider
+      mechanism: usage_fields_renamed
+      summary: "Upstream provider shifted unpinned responses at 10:30 with renamed usage fields, breaking cached_tokens discount matching in usage-meter until API requests are pinned to v1."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 9000}}
+  - {tool: execute_action, args: {action_id: provider-pin-v1, params: {}}}
+  - {tool: wait, args: {ms: 600000}}
+  - {tool: end_run, args: {}}
