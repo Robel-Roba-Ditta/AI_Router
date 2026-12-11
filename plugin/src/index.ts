@@ -387,7 +387,7 @@ export default function (pi: ExtensionAPI): void {
         recoveryRetriesInRun = 0;
       } else if (isErr) {
         const kind = classifyHttpFailure(parsedStatus, msg.errorMessage);
-        if (pendingDecision.keyEnvName && (kind === "429" || kind === "503")) {
+        if (pendingDecision.keyEnvName && (kind === "429" || kind === "503" || kind === "403")) {
           keyHealth.markCooldown(
             pendingDecision.keyEnvName,
             pendingDecision.modelId,
@@ -500,7 +500,7 @@ export default function (pi: ExtensionAPI): void {
       return;
     }
     const kind = classifyHttpFailure(lastProviderFailure.status, lastProviderFailure.errorText);
-    if (kind !== "429" && kind !== "503" && kind !== "413") {
+    if (kind !== "429" && kind !== "503" && kind !== "413" && kind !== "403") {
       return;
     }
     const branch = ctx.sessionManager.getBranch();
@@ -994,11 +994,17 @@ export { readFileSync };
 
 function parseHttpStatusFromError(errorText?: string): number | null {
   if (!errorText) return null;
-  const m = errorText.match(/\b(413|429|500|502|503|504)\b/);
+  const m = errorText.match(/\b(402|403|413|429|500|502|503|504)\b/);
   return m ? Number(m[1]) : null;
 }
 
-function parseRetryDelayMs(errorText: string | undefined, kind: "413" | "429" | "503" | "other"): number {
+function parseRetryDelayMs(
+  errorText: string | undefined,
+  kind: "413" | "429" | "403" | "503" | "other",
+): number {
+  if (kind === "403") {
+    return 60 * 60_000;
+  }
   if (errorText && /PerDay|per-day|daily|free-models-per-day|limit exceeded/i.test(errorText)) {
     return 60 * 60_000;
   }

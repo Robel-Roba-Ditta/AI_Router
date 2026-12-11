@@ -78,7 +78,8 @@ Switching models invalidates the provider prompt cache for the new model:
 | Error | Meaning | Policy Action |
 |---|---|---|
 | **HTTP 413** | Payload too large for endpoint | Bypass cooldown and immediately switch to an alternate provider/model. |
-| **HTTP 429** | Rate limit or daily quota reached | Stay on warm Google project key up to `4` calls/62s, then proactively rotate to next deduplicated project key (`KEY_2 -> KEY_1 -> KEY_3`); on actual `429` (including Google Free-Tier `"quota exceeded... billing"` wording via `agent_before_settle`), cool down key and rotate project key or fail over across providers (`openrouter <-> requesty -> google`, `4` retries max per turn). |
+| **HTTP 402 / 403** | Provider credit exhaustion or upstream Forbidden block | Cool down failing endpoint for `60m`, strip failed turn via `agent_before_settle`, and immediately fail over to the next healthy provider/model. |
+| **HTTP 429** | Rate limit or daily quota reached | Stay on warm Google project key up to `4` calls/62s, then proactively rotate to next deduplicated project key (`KEY_2 -> KEY_1 -> KEY_3`); on actual `429` (including Google Free-Tier `"quota exceeded... billing"` wording via `agent_before_settle`), cool down key and rotate project key or fail over across providers (`openrouter <-> requesty -> google`, `6` retries max per turn). |
 | **HTTP 503 / 5xx** | Upstream capacity spike | Retry once (`on_503_retries_before_failover: 1`) with backoff, then rotate key or fail over (`gemini-4-hydrogen -> gemini-3.5-flash -> openrouter`). |
 
 ---

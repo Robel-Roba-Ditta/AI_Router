@@ -152,7 +152,7 @@ switching:
 failover:
   backoff_base_ms: 750
   backoff_max_ms: 4000
-  max_retries_per_turn: 4
+  max_retries_per_turn: 6
   on_413_action: switch_provider_to_higher_context
   on_429_action: rotate_key_then_failover_provider
   on_503_retries_before_failover: 1

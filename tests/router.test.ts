@@ -906,3 +906,76 @@ items:
   assert.deepEqual(parsed.globs, ["*auth*", ".env*"]);
   assert.deepEqual(parsed.items, [{ provider: "google", id: "gemini-4-hydrogen" }]);
 });
+
+test("HTTP 403/402 classifies as provider block, fails over to Google Flash, and avoids long cooldown endpoints", () => {
+  const { policy } = loadRoutingPolicy(REAL_POLICY_PATH);
+  const enforcer = new PolicyEnforcer();
+  const keyHealth = new KeyHealthTracker();
+  const now = 1_700_000_000_000;
+
+  assert.equal(classifyHttpFailure(403, '403: {"origin":"provider","message":"Forbidden"}'), "403");
+  assert.equal(classifyHttpFailure(null, '402: Payment Required'), "403");
+
+  // OpenRouter had 429 daily limit, Requesty just failed with 403 Forbidden
+  keyHealth.markCooldown("OPENROUTER_API_KEY", policy.models.economy.id, 60 * 60_000, now);
+  keyHealth.markCooldown("REQUESTY_API_KEY", "nvidia/nemotron-3-ultra-550b-a55b", 60 * 60_000, now);
+
+  const retryDecision = enforcer.decide({
+    policy,
+    failClosedReason: null,
+    tracker: new CacheTracker(),
+    keyHealth,
+    input: makeBaseInput({
+      reason: "retry",
+      currentTier: "economy",
+      currentModelKey: "requesty/nvidia/nemotron-3-ultra-550b-a55b",
+    }),
+    suggestion: {
+      engineId: "heuristic",
+      suggestedTier: "economy",
+      suggestedEffort: "medium",
+      confidence: 0.7,
+      reason: "routine",
+      expectedRemainingCalls: 4,
+    },
+    cumulativeReferenceCostUsd: 0,
+    lastNonErrorSwitchTurn: null,
+    googleKeyCursor: 0,
+    failedHttpStatus: 403,
+    failedErrorMessage: '403: {"origin":"provider","message":"Forbidden"}',
+    retryAttemptInTurn: 2,
+    env: TEST_ENV,
+    nowMs: now + 1000,
+  });
+
+  assert.equal(retryDecision.decision.policyRule, "failover_403_provider_switch");
+  assert.equal(modelKeyOf(retryDecision.decision.provider, retryDecision.decision.modelId), "google/gemini-3.5-flash");
+
+  // Even if all Google keys get a transient 20s RPM cooldown, normal call picks soonest Google cooldown instead of 60m dead OpenRouter.
+  for (const k of ["GEMINI_API_KEY_1", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3"]) {
+    keyHealth.markCooldown(k, "gemini-3.5-flash", 20_000, now + 1000);
+    keyHealth.markCooldown(k, "gemini-4-hydrogen", 25_000, now + 1000);
+  }
+  const congestedDecision = enforcer.decide({
+    policy,
+    failClosedReason: null,
+    tracker: new CacheTracker(),
+    keyHealth,
+    input: makeBaseInput({ reason: "continuation" }),
+    suggestion: {
+      engineId: "heuristic",
+      suggestedTier: "economy",
+      suggestedEffort: "medium",
+      confidence: 0.7,
+      reason: "routine",
+      expectedRemainingCalls: 4,
+    },
+    cumulativeReferenceCostUsd: 0,
+    lastNonErrorSwitchTurn: null,
+    googleKeyCursor: 0,
+    env: TEST_ENV,
+    nowMs: now + 2000,
+  });
+  assert.equal(congestedDecision.decision.provider, "google");
+  assert.equal(congestedDecision.decision.modelId, "gemini-3.5-flash");
+});

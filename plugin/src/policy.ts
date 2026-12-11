@@ -473,6 +473,10 @@ export class KeyHealthTracker {
     return nowMs < (this.cooldownUntil.get(b) ?? 0);
   }
 
+  getCooldownUntil(keyEnvName: string, modelId: string): number {
+    return this.cooldownUntil.get(this.bucketKey(keyEnvName, modelId)) ?? 0;
+  }
+
   pickHealthyKey(
     pool: readonly string[],
     modelId: string,
@@ -542,7 +546,7 @@ export class KeyHealthTracker {
 export function classifyHttpFailure(
   status?: number | null,
   errorText?: string,
-): "413" | "429" | "503" | "other" | null {
+): "413" | "429" | "403" | "503" | "other" | null {
   if (status === 413 || (errorText && /\b413\b|payload too large|entity too large/i.test(errorText))) {
     return "413";
   }
@@ -551,6 +555,16 @@ export function classifyHttpFailure(
     (errorText && /\b429\b|rate limit|quota|too many requests|resource_exhausted/i.test(errorText))
   ) {
     return "429";
+  }
+  if (
+    status === 402 ||
+    status === 403 ||
+    (errorText &&
+      /^\s*(?:HTTP\s*)?40[23]\b|\b40[23]:\s*\{|"message"\s*:\s*"Forbidden"|payment required|insufficient.*credit/i.test(
+        errorText,
+      ))
+  ) {
+    return "403";
   }
   if (
     status === 503 ||
@@ -730,7 +744,7 @@ export class PolicyEnforcer {
       };
     }
 
-    // 2. Retry / HTTP error handling (`413`, `429`, `503`) bypasses normal hysteresis.
+    // 2. Retry / HTTP error handling (`413`, `429`, `403`/`402`, `503`) bypasses normal hysteresis.
     const failureKind =
       input.reason === "retry"
         ? classifyHttpFailure(failedHttpStatus ?? input.signals.lastHttpStatus, failedErrorMessage ?? input.signals.lastErrorText)
@@ -740,7 +754,8 @@ export class PolicyEnforcer {
 
     if (input.reason === "retry" && failureKind !== null) {
       const baseTier = maxTier(input.currentTier ?? suggestion.suggestedTier, activeFloorTier);
-      if (failureKind === "429") {
+      if (failureKind === "429" || failureKind === "403") {
+        const tag = failureKind;
         if ((input.currentModelKey ?? "").startsWith("google/")) {
           const spec = policy.models[baseTier];
           const rotated = resolveKeyForProvider(spec, googleKeyCursor + 1);
@@ -767,7 +782,7 @@ export class PolicyEnforcer {
                 modelId: spec.id,
                 thinkingLevel: spec.thinking_level,
                 keyEnvName: rotated.keyEnvName,
-                policyRule: "failover_429_rotate_project_key",
+                policyRule: `failover_${tag}_rotate_project_key`,
                 floorTier: activeFloorTier,
                 floorReason,
                 switched: false,
@@ -779,7 +794,7 @@ export class PolicyEnforcer {
               nextGoogleKeyCursor: nextCursor,
             };
           }
-          // All Google project keys exhausted/cooling on 429 -> step between standard/strong or failover provider.
+          // All Google project keys exhausted/cooling -> step across model/provider.
           const altTier: Tier = baseTier === "strong" ? "standard" : maxTier("economy", activeFloorTier);
           const alt = this.pickAlternateProviderSpec(policy, altTier, input.currentModelKey, isAvailable, activeFloorTier);
           const resolvedAlt = resolveKeyForProvider(alt.spec, nextCursor);
@@ -790,7 +805,7 @@ export class PolicyEnforcer {
               modelId: alt.spec.id,
               thinkingLevel: alt.spec.thinking_level,
               keyEnvName: resolvedAlt.keyEnvName,
-              policyRule: "failover_429_cross_model_or_provider",
+              policyRule: `failover_${tag}_cross_model_or_provider`,
               floorTier: activeFloorTier,
               floorReason,
               switched: true,
@@ -812,17 +827,17 @@ export class PolicyEnforcer {
           };
         }
 
-        // OpenRouter or Requesty 429 -> failover to backup endpoint or promote.
+        // OpenRouter or Requesty 429/403/402 -> fail over to alternate provider or promote.
         const alt = this.pickAlternateProviderSpec(policy, baseTier, input.currentModelKey, isAvailable, activeFloorTier);
-        const { keyEnvName } = resolveKeyForProvider(alt.spec, nextCursor);
+        const resolvedAlt = resolveKeyForProvider(alt.spec, nextCursor);
         return {
           decision: {
             tier: alt.tier,
             provider: alt.spec.provider,
             modelId: alt.spec.id,
             thinkingLevel: alt.spec.thinking_level,
-            keyEnvName,
-            policyRule: "failover_429_economy_provider_switch",
+            keyEnvName: resolvedAlt.keyEnvName,
+            policyRule: tag === "429" ? "failover_429_economy_provider_switch" : "failover_403_provider_switch",
             floorTier: activeFloorTier,
             floorReason,
             switched: modelKeyOf(alt.spec.provider, alt.spec.id) !== input.currentModelKey,
@@ -840,7 +855,7 @@ export class PolicyEnforcer {
             }),
             backupFailoverUsed: true,
           },
-          nextGoogleKeyCursor: nextCursor,
+          nextGoogleKeyCursor: alt.spec.provider === "google" ? resolvedAlt.selectedCursor : nextCursor,
         };
       }
 
@@ -1009,10 +1024,36 @@ export class PolicyEnforcer {
       }
     }
 
+    const soonestCooldownUntil = (provider: string, id: string): number => {
+      if (!keyHealth) return 0;
+      if (provider === "openrouter") return keyHealth.getCooldownUntil("OPENROUTER_API_KEY", id);
+      if (provider === "requesty") return keyHealth.getCooldownUntil("REQUESTY_API_KEY", id);
+      if (provider === "google") {
+        const spec = this.findSpecByModelKey(policy, modelKeyOf(provider, id));
+        const pool = dedupePool(spec?.key_env_pool ?? policy.models.strong.key_env_pool);
+        return pool.length > 0 ? Math.min(...pool.map((k) => keyHealth.getCooldownUntil(k, id))) : Infinity;
+      }
+      return 0;
+    };
+
     const currentSpec = this.findSpecByModelKey(policy, input.currentModelKey);
     let resolvedTarget = this.pickAvailableSpecOrFallback(policy, chosenTier, isAvailable);
     if (!isAvailable(resolvedTarget.spec.provider, resolvedTarget.spec.id)) {
-      resolvedTarget = this.pickAvailableSpecOrFallback(policy, chosenTier, isAuthAvailable);
+      let bestUntil = Infinity;
+      for (const t of [chosenTier, "standard", "strong", "economy"] as Tier[]) {
+        const cand = this.pickAvailableSpecOrFallback(policy, t, (p, id) => {
+          if (!isAuthAvailable(p, id)) return false;
+          return soonestCooldownUntil(p, id) < bestUntil;
+        });
+        const until = soonestCooldownUntil(cand.spec.provider, cand.spec.id);
+        if (isAuthAvailable(cand.spec.provider, cand.spec.id) && until < bestUntil) {
+          bestUntil = until;
+          resolvedTarget = cand;
+        }
+      }
+      if (!isAuthAvailable(resolvedTarget.spec.provider, resolvedTarget.spec.id)) {
+        resolvedTarget = this.pickAvailableSpecOrFallback(policy, chosenTier, isAuthAvailable);
+      }
     }
     chosenTier = resolvedTarget.tier;
     let targetSpec = resolvedTarget.spec;
