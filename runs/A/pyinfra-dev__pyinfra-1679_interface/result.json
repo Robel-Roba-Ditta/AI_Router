@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "73aea5fe-c1aa-4920-a2fa-bb3888d30906",
+    "id": "d93bb8ce-25e2-4a96-8fdb-e1696d57dcf6",
     "task_name": "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
-    "trial_name": "pyinfra-dev__pyinfra-1679_interf__shjFZFd",
-    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-a/pyinfra-dev__pyinfra-1679_interf__shjFZFd",
+    "trial_name": "pyinfra-dev__pyinfra-1679_interf__Q7BiP32",
+    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-a-r2-pyinfra/pyinfra-dev__pyinfra-1679_interf__Q7BiP32",
     "task_id": {
         "org": "swe-rebench",
         "name": "pyinfra-dev__pyinfra-1679_interface",
@@ -23,8 +23,8 @@
             "download_dir": null,
             "source": "swe-rebench/swe-rebench-leaderboard"
         },
-        "trial_name": "pyinfra-dev__pyinfra-1679_interf__shjFZFd",
-        "trials_dir": "jobs\\heldout-a",
+        "trial_name": "pyinfra-dev__pyinfra-1679_interf__Q7BiP32",
+        "trials_dir": "jobs\\heldout-a-r2-pyinfra",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": null,
@@ -53,7 +53,7 @@
                 "reasoning_effort": "high"
             },
             "env": {
-                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "GEMINI_API_KEY": "AQ.A****UCg",
                 "GEMINI_API_KEY_1": "${GEMINI_API_KEY_1}",
                 "GEMINI_API_KEY_2": "${GEMINI_API_KEY_2}",
                 "GEMINI_API_KEY_3": "${GEMINI_API_KEY_3}",
@@ -91,7 +91,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "99bcf524-52be-4690-94ef-6fe2c7b58e10",
+        "job_id": "ff02842e-7ada-46c3-9de1-7dd86e3ab366",
         "source_trial": null
     },
     "agent_info": {
@@ -103,16 +103,16 @@
         }
     },
     "agent_result": {
-        "n_input_tokens": 0,
-        "n_cache_tokens": 0,
-        "n_output_tokens": 0,
-        "cost_usd": null,
+        "n_input_tokens": 791271,
+        "n_cache_tokens": 549658,
+        "n_output_tokens": 16942,
+        "cost_usd": 0.53070885,
         "model_usage": {
             "google/gemini-4-hydrogen": {
-                "n_input_tokens": 0,
-                "n_cache_tokens": 0,
-                "n_output_tokens": 0,
-                "cost_usd": null
+                "n_input_tokens": 791271,
+                "n_cache_tokens": 549658,
+                "n_output_tokens": 16942,
+                "cost_usd": 0.53070885
             }
         },
         "rollout_details": null,
@@ -125,23 +125,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T14:32:22.424434Z",
-    "finished_at": "2026-12-11T14:34:28.936282Z",
+    "started_at": "2026-12-12T17:34:14.672407Z",
+    "finished_at": "2026-12-12T17:44:31.173660Z",
     "environment_setup": {
-        "started_at": "2026-12-11T14:32:22.458022Z",
-        "finished_at": "2026-12-11T14:32:29.713394Z"
+        "started_at": "2026-12-12T17:34:14.783235Z",
+        "finished_at": "2026-12-12T17:34:21.373520Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T14:32:29.713394Z",
-        "finished_at": "2026-12-11T14:34:08.610906Z"
+        "started_at": "2026-12-12T17:34:21.373520Z",
+        "finished_at": "2026-12-12T17:35:46.793869Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T14:34:08.611909Z",
-        "finished_at": "2026-12-11T14:34:12.721779Z"
+        "started_at": "2026-12-12T17:35:46.794884Z",
+        "finished_at": "2026-12-12T17:44:14.536862Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T14:34:13.961085Z",
-        "finished_at": "2026-12-11T14:34:17.325388Z"
+        "started_at": "2026-12-12T17:44:15.958273Z",
+        "finished_at": "2026-12-12T17:44:19.283975Z"
     },
     "step_results": null,
     "reward_valid": true

@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "0d173167-7b51-4d2b-9cd9-f74a47171ce9",
+    "id": "a6a8da8d-c351-4304-af80-86346a5739e0",
     "task_name": "swe-rebench/sigma67__ytmusicapi-909_interface",
-    "trial_name": "sigma67__ytmusicapi-909_interfac__CpCKHgb",
-    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-a/sigma67__ytmusicapi-909_interfac__CpCKHgb",
+    "trial_name": "sigma67__ytmusicapi-909_interfac__qJ3Mwnt",
+    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-a-r2-ytmusicapi/sigma67__ytmusicapi-909_interfac__qJ3Mwnt",
     "task_id": {
         "org": "swe-rebench",
         "name": "sigma67__ytmusicapi-909_interface",
@@ -23,10 +23,10 @@
             "download_dir": null,
             "source": "swe-rebench/swe-rebench-leaderboard"
         },
-        "trial_name": "sigma67__ytmusicapi-909_interfac__CpCKHgb",
-        "trials_dir": "jobs\\heldout-a",
+        "trial_name": "sigma67__ytmusicapi-909_interfac__qJ3Mwnt",
+        "trials_dir": "jobs\\heldout-a-r2-ytmusicapi",
         "install_only": false,
-        "timeout_multiplier": 1.0,
+        "timeout_multiplier": 1.5,
         "agent_timeout_multiplier": null,
         "verifier_timeout_multiplier": null,
         "agent_setup_timeout_multiplier": null,
@@ -53,7 +53,7 @@
                 "reasoning_effort": "high"
             },
             "env": {
-                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "GEMINI_API_KEY": "AQ.A****UCg",
                 "GEMINI_API_KEY_1": "${GEMINI_API_KEY_1}",
                 "GEMINI_API_KEY_2": "${GEMINI_API_KEY_2}",
                 "GEMINI_API_KEY_3": "${GEMINI_API_KEY_3}",
@@ -91,7 +91,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "99bcf524-52be-4690-94ef-6fe2c7b58e10",
+        "job_id": "60dbd72f-92c3-4ffa-bc65-d10849053c11",
         "source_trial": null
     },
     "agent_info": {
@@ -125,23 +125,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T14:34:29.046207Z",
-    "finished_at": "2026-12-11T14:36:32.344077Z",
+    "started_at": "2026-12-12T17:58:37.242044Z",
+    "finished_at": "2026-12-12T18:03:45.570581Z",
     "environment_setup": {
-        "started_at": "2026-12-11T14:34:29.063225Z",
-        "finished_at": "2026-12-11T14:34:36.228776Z"
+        "started_at": "2026-12-12T17:58:37.363744Z",
+        "finished_at": "2026-12-12T17:58:52.819791Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T14:34:36.228776Z",
-        "finished_at": "2026-12-11T14:36:11.357723Z"
+        "started_at": "2026-12-12T17:58:52.819791Z",
+        "finished_at": "2026-12-12T18:03:25.000074Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T14:36:11.358727Z",
-        "finished_at": "2026-12-11T14:36:15.882362Z"
+        "started_at": "2026-12-12T18:03:25.009075Z",
+        "finished_at": "2026-12-12T18:03:29.538976Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T14:36:17.097127Z",
-        "finished_at": "2026-12-11T14:36:20.830824Z"
+        "started_at": "2026-12-12T18:03:30.852333Z",
+        "finished_at": "2026-12-12T18:03:34.212918Z"
     },
     "step_results": null,
     "reward_valid": true

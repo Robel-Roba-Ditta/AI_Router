@@ -17,6 +17,7 @@ function parseArgs(argv) {
     policyPath: "",
     jobsDir: "jobs",
     jobName: "",
+    geminiKeyEnv: "GEMINI_API_KEY",
     timeoutMultiplier: "1.0",
     dryRun: false,
   };
@@ -37,6 +38,7 @@ function parseArgs(argv) {
     else if (a === "--policy") opts.policyPath = next();
     else if (a === "--jobs-dir" || a === "-o") opts.jobsDir = next();
     else if (a === "--job-name") opts.jobName = next();
+    else if (a === "--gemini-key-env") opts.geminiKeyEnv = next();
     else if (a === "--timeout-multiplier") opts.timeoutMultiplier = next();
     else if (a === "--dry-run") opts.dryRun = true;
     else throw new Error(`Unknown argument: ${a}`);
@@ -131,8 +133,9 @@ for (const keyName of [
   "OPENROUTER_API_KEY",
   "REQUESTY_API_KEY",
 ]) {
-  if (env[keyName]) {
-    harborArgs.push("--ae", `${keyName}=\${${keyName}}`);
+  const sourceEnv = keyName === "GEMINI_API_KEY" ? opts.geminiKeyEnv : keyName;
+  if (env[sourceEnv]) {
+    harborArgs.push("--ae", `${keyName}=\${${sourceEnv}}`);
   }
 }
 

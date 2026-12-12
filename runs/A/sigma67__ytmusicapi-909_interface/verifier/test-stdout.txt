@@ -31,7 +31,7 @@ E   ImportError: cannot import name 'PlaylistSortOrder' from 'ytmusicapi.models.
 =========================== short test summary info ============================
 ERROR tests/mixins/test_playlists.py
 !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-=============================== 1 error in 0.45s ===============================
+=============================== 1 error in 0.33s ===============================
 Updated 1 path from fe9b61d
 SWE-rebench results:
 FAILED

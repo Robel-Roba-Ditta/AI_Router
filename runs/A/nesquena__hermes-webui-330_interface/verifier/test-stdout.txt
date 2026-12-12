@@ -29,6 +29,6 @@ FAILED tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_skip_env_1_and_cha
 FAILED tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_skip_env_true_and_chat_ready_marks_completed
 FAILED tests/test_sprint39.py::TestSkipOnboardingEnvVar::test_skip_env_yes_and_chat_ready_marks_completed
 FAILED tests/test_sprint39.py::TestApplyOnboardingKeySync::test_api_key_set_in_os_environ_after_apply
-========================= 4 failed, 4 passed in 1.08s ==========================
+========================= 4 failed, 4 passed in 1.02s ==========================
 SWE-rebench results:
 FAILED

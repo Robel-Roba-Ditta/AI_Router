@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "52585d4f-221c-4aae-9d7e-3c8c53d57ff3",
+    "id": "5f1c6a65-1ab5-49d6-95f2-e9f7b36f10c5",
     "task_name": "swe-rebench/copier-org__copier-2646",
-    "trial_name": "copier-org__copier-2646__3bf2s4e",
-    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-a/copier-org__copier-2646__3bf2s4e",
+    "trial_name": "copier-org__copier-2646__aGofxD3",
+    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-a-r2-copier/copier-org__copier-2646__aGofxD3",
     "task_id": {
         "org": "swe-rebench",
         "name": "copier-org__copier-2646",
@@ -23,8 +23,8 @@
             "download_dir": null,
             "source": "swe-rebench/swe-rebench-leaderboard"
         },
-        "trial_name": "copier-org__copier-2646__3bf2s4e",
-        "trials_dir": "jobs\\heldout-a",
+        "trial_name": "copier-org__copier-2646__aGofxD3",
+        "trials_dir": "jobs\\heldout-a-r2-copier",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": null,
@@ -53,7 +53,7 @@
                 "reasoning_effort": "high"
             },
             "env": {
-                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "GEMINI_API_KEY": "AQ.A****igg",
                 "GEMINI_API_KEY_1": "${GEMINI_API_KEY_1}",
                 "GEMINI_API_KEY_2": "${GEMINI_API_KEY_2}",
                 "GEMINI_API_KEY_3": "${GEMINI_API_KEY_3}",
@@ -91,7 +91,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "99bcf524-52be-4690-94ef-6fe2c7b58e10",
+        "job_id": "7c27f8d7-8154-484f-9369-82e716fb63b5",
         "source_trial": null
     },
     "agent_info": {
@@ -103,16 +103,16 @@
         }
     },
     "agent_result": {
-        "n_input_tokens": 0,
-        "n_cache_tokens": 0,
-        "n_output_tokens": 0,
-        "cost_usd": null,
+        "n_input_tokens": 70970,
+        "n_cache_tokens": 41879,
+        "n_output_tokens": 873,
+        "cost_usd": 0.053324925,
         "model_usage": {
             "google/gemini-4-hydrogen": {
-                "n_input_tokens": 0,
-                "n_cache_tokens": 0,
-                "n_output_tokens": 0,
-                "cost_usd": null
+                "n_input_tokens": 70970,
+                "n_cache_tokens": 41879,
+                "n_output_tokens": 873,
+                "cost_usd": 0.053324925
             }
         },
         "rollout_details": null,
@@ -125,23 +125,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T14:27:01.153296Z",
-    "finished_at": "2026-12-11T14:30:25.501666Z",
+    "started_at": "2026-12-12T17:30:46.918334Z",
+    "finished_at": "2026-12-12T17:33:56.879963Z",
     "environment_setup": {
-        "started_at": "2026-12-11T14:27:01.353686Z",
-        "finished_at": "2026-12-11T14:27:08.356994Z"
+        "started_at": "2026-12-12T17:30:47.121721Z",
+        "finished_at": "2026-12-12T17:30:54.947522Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T14:27:08.356994Z",
-        "finished_at": "2026-12-11T14:29:29.791861Z"
+        "started_at": "2026-12-12T17:30:54.947522Z",
+        "finished_at": "2026-12-12T17:32:41.470281Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T14:29:29.791861Z",
-        "finished_at": "2026-12-11T14:29:32.031624Z"
+        "started_at": "2026-12-12T17:32:41.471287Z",
+        "finished_at": "2026-12-12T17:33:12.354840Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T14:29:33.310509Z",
-        "finished_at": "2026-12-11T14:30:13.977043Z"
+        "started_at": "2026-12-12T17:33:13.624217Z",
+        "finished_at": "2026-12-12T17:33:45.593462Z"
     },
     "step_results": null,
     "reward_valid": true

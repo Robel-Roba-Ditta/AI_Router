@@ -1,30 +1,31 @@
 # Known Gaps & Post-Held-Out Findings (`KNOWN_GAPS.md`)
 
-*Updated 2026-12-11 after running all `15` held-out trials (`A`, `B`, `Best`) across `HELDOUT.md`.*
+*Updated 2026-12-12 after re-running fresh post-reset `Config A` and `Config B` held-out baselines alongside locked `Config Best` across [`HELDOUT.md`](HELDOUT.md).*
 
-1. **Exhausted Free-Tier Quotas Prevented Unthrottled `A` vs `Best` Quality Comparison (`Config A` & `Config B` `0/5`):**
-   - Google AI Studio enforces **`20` RPD per project** on `google/gemini-4-hydrogen` (`GenerateRequestsPerDayPerProjectPerModel-FreeTier: limit 20`, resetting PST midnight / `~08:00 UTC`). Because `Best` exhausted all `60` daily `gemini-4-hydrogen` calls across `KEY_1..KEY_3` earlier on Dec 11, unrouted `Config A` failed `5/5` on Call 1 (`429`). Even on a fresh day, a single unrouted Google project (`20 RPD`) cannot complete a full `30–60`-call SWE-rebench trajectory.
-   - `Config B` (`openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`) enforces **`50` RPD** across the OpenRouter account, completing `35` OK calls on `copier-org__copier-2646` before hitting `429 free-models-per-day` across the remaining calls/tasks (`0/5`).
+1. **Free-Tier Quotas Still Interrupted Unrouted `Config A` (`0/5`) and `Config B` (`1/5`), Precluding Unthrottled `A` vs `Best` Parity Testing:**
+   - **Google AI Studio (`Config A` `google/gemini-4-hydrogen`):** Enforces **`20 RPD` and `5 RPM`** per Google Cloud project (`GenerateRequestsPerDay/MinutePerProjectPerModel-FreeTier`). Even using `3` separate Cloud projects across the 5 held-out runs, `KEY_1` hit `20-RPD 429` after `21` OK calls on `fusesoc`, `KEY_2` hit `5-RPM 429` (`47s` `retryDelay`) after `7` calls on `copier` and exhausted `20 RPD` after `6` more calls on `hermes`, and `KEY_3` aborted after `18` OK calls on `pyinfra` via `503 UNAVAILABLE` (leaving `0` RPD for `ytmusicapi`). Unrouted `Config A` cannot complete `~40+`-call SWE-rebench tasks on a `20-RPD` project limit.
+   - **OpenRouter (`Config B` `nvidia/nemotron-3-ultra-550b-a55b:free`):** Enforces **`50 RPD`** per account (`429 free-models-per-day`). On post-reset quota, `Config B` **did solve `olofk__fusesoc-776_interface` (`15/15` in `42` OK calls)**, but ran out of daily calls at Call `18` of `pyinfra` (`17` OK calls), starving `hermes` (`0` OK) and `ytmusicapi` (`0` OK), while failing `copier` earlier (`35` OK calls, `NameError: ConfigDict`).
 
-2. **All-Providers-Cooling Bounce Storm (`plugin/src/policy.ts:1251`, observed in `ytmusicapi` Calls `81–104`):**
-   - While Section 3 (`PolicyEnforcer.decide`) checks `soonestCooldownUntil` when all keys cool simultaneously, `pickAlternateProviderSpec` (called by Section 2's retry handler) falls back to `pickAvailableSpecOrFallback(policy, preferredTier, isAvailable)` without `soonestCooldownUntil` or an abort threshold. In `ytmusicapi` Calls `81–104`, simultaneous cooldowns caused `24` consecutive retries onto dead `openrouter` (`60m` cooldown).
+2. **Undocumented Provider Behaviour: Google `503 UNAVAILABLE` Reports Billable Streamed Tokens (`Config A pyinfra`):**
+   - In [`runs/A/pyinfra-dev__pyinfra-1679_interface/agent/pi.txt`](runs/A/pyinfra-dev__pyinfra-1679_interface/agent/pi.txt), `3` calls aborted mid-stream with `HTTP 503 UNAVAILABLE` (`stopReason: "error"`), yet Google still attached full token counts (`43,608` uncached, `73,159` cached, `3,511` output = **`120,278` tokens / `$0.097231`** ref cost) and Pi/Harbor billed them into `result.json` (`$0.530709`). Similarly, rotating project keys (`KEY_2 -> KEY_1`, `ytmusicapi` `seq: 10`) preserved `13,797` cached tokens across Cloud projects without documented guarantees, whereas `seq: 78` lost `100%` of cached tokens (`cr=0` on `100,777` input) on the same key after just `60.0s` inside the `30m` TTL.
 
-3. **`route_subtask` Does Not Share Parent `KeyHealthTracker` (`plugin/src/index.ts:765`):**
-   - `runIsolatedSubtask` omitted `keyHealth`, so `copier` Call `52` (`search_summary`) selected already-cooled `openrouter` (`16,437 ms`, `in=0, out=0`).
+3. **All-Providers-Cooling Bounce Storm ([`plugin/src/policy.ts`](plugin/src/policy.ts), observed in `ytmusicapi` `seq: 81–104`):**
+   - Section 3 (`PolicyEnforcer.decide`) uses `soonestCooldownUntil`, whereas `pickAlternateProviderSpec` (Section 2's retry path) calls `pickAvailableSpecOrFallback` without `soonestCooldownUntil` or a fail-fast ceiling. When all Google keys + Requesty cooled together, retries bounced `24` times onto dead `openrouter` (`429`).
 
-4. **Pre-Call Token & Cost Estimator Under-Predicts by `31.2%` Aggregate (`$1.428` vs `$2.076`):**
-   - `estimateConversationTokens` (`plugin/src/index.ts:67`) sums message text + `64` chars/msg, omitting system prompt + tool schema tokens (`~2K–3K` base), `toolCall` JSON argument payloads, variable outputs above `O = 500`, and server-side KV cache evictions (`ytmusicapi` Call `78`: `cr=0` on `100,777` tokens despite `1.4s` gap).
+4. **`route_subtask` Does Not Share Parent `KeyHealthTracker` ([`plugin/src/index.ts`](plugin/src/index.ts), `copier` `seq: 52`):**
+   - `runIsolatedSubtask` omitted `keyHealth`, so `copier` `seq: 52` (`search_summary`) picked already-cooled `openrouter` (`16,437 ms`, `in=0, out=0`).
 
-5. **Post-Veto Estimate Overwrite in Trace Log (`plugin/src/policy.ts:1060-1070`):**
-   - When `veto_negative_payback` or `veto_switch_cooldown` fires and resets `targetSpec = currentSpec`, line 1061 recomputes `stayVsSwitchEstimate` against `currentSpec`, overwriting the rejected target model's pre-veto cold-switch estimate in `traces/*.jsonl`.
+5. **Pre-Call Token & Cost Estimator Under-Predicts by `31.21%` Aggregate (`$1.428202` vs `$2.076222` across `286` `http=200` calls):**
+   - `estimateConversationTokens` omits system prompt + tool-schema tokens (`~2K–3K` base) and `toolCall` JSON payloads, assumes fixed `O = 500` output tokens, and cannot foresee server-side KV evictions (`ytmusicapi` `seq: 78`).
 
-6. **Post-Clean Step-Down Sensitivity (`copier` Call `62`):**
-   - `step_down.clean_tool_successes_required: 3` counts read-only exploration tools (`read`/`bash` inspect commands) toward clean streak, allowing `copier` Call `62` to step down from `gemini-4-hydrogen` to `gemini-3.1-flash-lite` right before emitting an incomplete final summary (`6/7` tests passed).
+6. **Post-Veto Estimate Overwrite in Trace Log ([`plugin/src/policy.ts`](plugin/src/policy.ts)):**
+   - When `veto_negative_payback` or `veto_switch_cooldown` fires and resets `targetSpec = currentSpec`, the trace builder recomputes `stayVsSwitchEstimate` against `currentSpec`, overwriting the vetoed candidate's cold-switch estimate (`ytmusicapi` `seq: 25`).
 
-7. **Security & Path Coverage Limits:**
-   - Sensitive-path globs (`payments/**`, `auth/**`, etc.) do not inspect AST/imports for non-standard security filenames, and quota failover (`policy.ts:815`) can drop below `strong` when all `strong` project keys hit `20 RPD` (`hermes-webui` Calls `32–34`).
+7. **Post-Clean Step-Down Sensitivity & Fallback Test Regressions (`copier` `seq: 62`, `hermes` `3/8`):**
+   - `step_down.clean_tool_successes_required: 3` counts clean read/inspect calls toward the streak, allowing `copier` `seq: 62` to downgrade to `gemini-3.1-flash-lite` right before an early summary exit (`6/7`). On `hermes`, forced failover off exhausted `strong` keys (`seq: 32–34`) regressed baseline passing tests from `4/8` (`A` and `B`) down to `3/8`.
 
 8. **Features Verified Only in Unit / SDK Suites or Tuning Runs:**
-   - Explicit `cache_write` (`1.25x` Anthropic-style surcharge) payback math is tested in [`tests/router.test.ts`](file:///c:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/tests/router.test.ts); all live held-out endpoints billed `cache_write: 0`.
-   - `llm-advisor` (`google/gemini-3-flash-preview` JSON classifier) passed live SDK tests in [`tests/pi-runtime.test.ts`](file:///c:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/tests/pi-runtime.test.ts), while the `5`-task held-out sweep evaluated `heuristic`.
-   - `session_compact` cache-reset + `reason: "direct"` `economy` routing passed unit tests (`tests/router.test.ts`), with `0` held-out runs hitting Pi's compaction threshold (`1.0M` context windows).
+   - Sensitive-path globs (`payments/**`, `auth/**`, etc.) do not inspect ASTs, and exhausted `strong` RPD triggers failover (`hermes` `seq: 32–34`).
+   - Explicit `cache_write` (`1.25x` surcharge) payback math passed [`tests/router.test.ts`](tests/router.test.ts); held-out providers billed `cache_write: 0`.
+   - `llm-advisor` (`google/gemini-3-flash-preview` JSON classifier) passed live SDK tests in [`tests/pi-runtime.test.ts`](tests/pi-runtime.test.ts); the held-out sweep evaluated `heuristic`.
+   - `session_compact` cache-reset + `reason: "direct"` `economy` routing passed unit tests (`tests/router.test.ts`); `0` held-out runs hit `1.0M` compaction.

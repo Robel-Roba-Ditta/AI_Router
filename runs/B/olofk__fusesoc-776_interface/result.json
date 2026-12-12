@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "6b6260e8-08d1-4667-8571-03ef95d033b4",
+    "id": "930c3338-3eb9-4b46-8749-d8b5c0df80b0",
     "task_name": "swe-rebench/olofk__fusesoc-776_interface",
-    "trial_name": "olofk__fusesoc-776_interface__g555Vfz",
-    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-b-rest/olofk__fusesoc-776_interface__g555Vfz",
+    "trial_name": "olofk__fusesoc-776_interface__geWKsYi",
+    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-b-rest-r2/olofk__fusesoc-776_interface__geWKsYi",
     "task_id": {
         "org": "swe-rebench",
         "name": "olofk__fusesoc-776_interface",
@@ -23,8 +23,8 @@
             "download_dir": null,
             "source": "swe-rebench/swe-rebench-leaderboard"
         },
-        "trial_name": "olofk__fusesoc-776_interface__g555Vfz",
-        "trials_dir": "jobs\\heldout-b-rest",
+        "trial_name": "olofk__fusesoc-776_interface__geWKsYi",
+        "trials_dir": "jobs\\heldout-b-rest-r2",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": null,
@@ -90,7 +90,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "9ad27966-f913-40f2-81ce-93917b2289e4",
+        "job_id": "ac2195ba-ad93-4d76-a561-cc44e4ca6401",
         "source_trial": null
     },
     "agent_info": {
@@ -102,15 +102,15 @@
         }
     },
     "agent_result": {
-        "n_input_tokens": 0,
-        "n_cache_tokens": 0,
-        "n_output_tokens": 0,
+        "n_input_tokens": 1064271,
+        "n_cache_tokens": 946944,
+        "n_output_tokens": 7078,
         "cost_usd": null,
         "model_usage": {
             "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
-                "n_input_tokens": 0,
-                "n_cache_tokens": 0,
-                "n_output_tokens": 0,
+                "n_input_tokens": 1064271,
+                "n_cache_tokens": 946944,
+                "n_output_tokens": 7078,
                 "cost_usd": null
             }
         },
@@ -119,28 +119,28 @@
     },
     "verifier_result": {
         "rewards": {
-            "reward": 0.0
+            "reward": 1.0
         }
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T14:39:28.739113Z",
-    "finished_at": "2026-12-11T14:41:52.996998Z",
+    "started_at": "2026-12-12T16:54:42.604438Z",
+    "finished_at": "2026-12-12T17:04:09.138052Z",
     "environment_setup": {
-        "started_at": "2026-12-11T14:39:28.839174Z",
-        "finished_at": "2026-12-11T14:39:36.645445Z"
+        "started_at": "2026-12-12T16:54:42.901052Z",
+        "finished_at": "2026-12-12T16:54:52.880966Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T14:39:36.645445Z",
-        "finished_at": "2026-12-11T14:41:10.097149Z"
+        "started_at": "2026-12-12T16:54:52.880966Z",
+        "finished_at": "2026-12-12T16:56:49.447590Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T14:41:10.097149Z",
-        "finished_at": "2026-12-11T14:41:28.323594Z"
+        "started_at": "2026-12-12T16:56:49.447590Z",
+        "finished_at": "2026-12-12T17:03:49.829615Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T14:41:29.531149Z",
-        "finished_at": "2026-12-11T14:41:41.486253Z"
+        "started_at": "2026-12-12T17:03:51.955068Z",
+        "finished_at": "2026-12-12T17:03:56.950466Z"
     },
     "step_results": null,
     "reward_valid": true

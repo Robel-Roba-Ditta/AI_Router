@@ -21,8 +21,14 @@ const RUNS_DIR = join(REPO_ROOT, "runs");
 const TRACES_DIR = join(REPO_ROOT, "traces");
 
 const CONFIG_JOBS = {
-  A: ["jobs/heldout-a"],
-  B: ["jobs/heldout-b-copier", "jobs/heldout-b-rest"],
+  A: [
+    "jobs/heldout-a-r2-fusesoc",
+    "jobs/heldout-a-r2-copier",
+    "jobs/heldout-a-r2-pyinfra",
+    "jobs/heldout-a-r2-hermes",
+    "jobs/heldout-a-r2-ytmusicapi",
+  ],
+  B: ["jobs/heldout-b-copier", "jobs/heldout-b-rest-r2"],
   Best: ["jobs/heldout-best-copier-r2", "jobs/heldout-best-rest"],
 };
 
@@ -209,7 +215,7 @@ function parsePiTxt(piTxt, priceLookup) {
 
       const key = m.provider && m.model ? modelKeyOf(m.provider, m.model) : "";
       const prices = priceLookup.get(key);
-      if (prices && !isErr) {
+      if (prices) {
         const priced = computePriceUsd(
           {
             input: inTok,

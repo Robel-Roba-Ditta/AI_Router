@@ -1,6 +1,6 @@
 # Copperline Routing Policy (`v1.0.0`)
 
-This document describes [routing-policy.yaml](file:///c:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/routing-policy.yaml) in plain language for engineering leads, FinOps, and security reviewers. The policy file is separate from all decision engines: engines only **advise** a tier (`economy`, `standard`, `strong`) and confidence score; the Policy Enforcer runs afterwards and has final authority.
+This document describes [routing-policy.yaml](routing-policy.yaml) in plain language for engineering leads, FinOps, and security reviewers. The policy file is separate from all decision engines: engines only **advise** a tier (`economy`, `standard`, `strong`) and confidence score; the Policy Enforcer runs afterwards and has final authority.
 
 ---
 

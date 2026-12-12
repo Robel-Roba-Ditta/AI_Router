@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "ca0338c4-14d0-4e85-b61d-894612fbfb84",
+    "id": "65106037-7467-4bb2-bee3-a5808a65d5b2",
     "task_name": "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
-    "trial_name": "pyinfra-dev__pyinfra-1679_interf__4HVC6tx",
-    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-b-rest/pyinfra-dev__pyinfra-1679_interf__4HVC6tx",
+    "trial_name": "pyinfra-dev__pyinfra-1679_interf__HhVfsYC",
+    "trial_uri": "file:///C:/Users/robel/Visual%20Studio%20Code/sim-hours-week1/jobs/heldout-b-rest-r2/pyinfra-dev__pyinfra-1679_interf__HhVfsYC",
     "task_id": {
         "org": "swe-rebench",
         "name": "pyinfra-dev__pyinfra-1679_interface",
@@ -23,8 +23,8 @@
             "download_dir": null,
             "source": "swe-rebench/swe-rebench-leaderboard"
         },
-        "trial_name": "pyinfra-dev__pyinfra-1679_interf__4HVC6tx",
-        "trials_dir": "jobs\\heldout-b-rest",
+        "trial_name": "pyinfra-dev__pyinfra-1679_interf__HhVfsYC",
+        "trials_dir": "jobs\\heldout-b-rest-r2",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": null,
@@ -90,7 +90,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "9ad27966-f913-40f2-81ce-93917b2289e4",
+        "job_id": "ac2195ba-ad93-4d76-a561-cc44e4ca6401",
         "source_trial": null
     },
     "agent_info": {
@@ -102,15 +102,15 @@
         }
     },
     "agent_result": {
-        "n_input_tokens": 0,
-        "n_cache_tokens": 0,
-        "n_output_tokens": 0,
+        "n_input_tokens": 156945,
+        "n_cache_tokens": 87680,
+        "n_output_tokens": 1912,
         "cost_usd": null,
         "model_usage": {
             "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
-                "n_input_tokens": 0,
-                "n_cache_tokens": 0,
-                "n_output_tokens": 0,
+                "n_input_tokens": 156945,
+                "n_cache_tokens": 87680,
+                "n_output_tokens": 1912,
                 "cost_usd": null
             }
         },
@@ -124,23 +124,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T14:41:53.118300Z",
-    "finished_at": "2026-12-11T14:44:19.647293Z",
+    "started_at": "2026-12-12T17:04:09.536580Z",
+    "finished_at": "2026-12-12T17:08:15.654324Z",
     "environment_setup": {
-        "started_at": "2026-12-11T14:41:53.143568Z",
-        "finished_at": "2026-12-11T14:42:01.161514Z"
+        "started_at": "2026-12-12T17:04:09.669355Z",
+        "finished_at": "2026-12-12T17:04:18.005326Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T14:42:01.161514Z",
-        "finished_at": "2026-12-11T14:43:45.965392Z"
+        "started_at": "2026-12-12T17:04:18.005326Z",
+        "finished_at": "2026-12-12T17:05:40.396270Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T14:43:45.966396Z",
-        "finished_at": "2026-12-11T14:44:04.245220Z"
+        "started_at": "2026-12-12T17:05:40.397514Z",
+        "finished_at": "2026-12-12T17:07:57.518275Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T14:44:05.435791Z",
-        "finished_at": "2026-12-11T14:44:08.229085Z"
+        "started_at": "2026-12-12T17:07:59.760038Z",
+        "finished_at": "2026-12-12T17:08:03.676826Z"
     },
     "step_results": null,
     "reward_valid": true

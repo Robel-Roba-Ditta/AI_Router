@@ -1,4 +1,4 @@
-Updated 1 path from 861c8f6
+Updated 0 paths from 861c8f6
 ============================= test session starts ==============================
 collecting ... collected 15 items
 
@@ -21,7 +21,7 @@ tests/test_coremanager.py::test_find_cores_records_parse_errors FAILED   [100%]
 =================================== FAILURES ===================================
 E   AttributeError: 'CoreManager' object has no attribute 'parse_errors'
 ------------------------------ Captured log call -------------------------------
-WARNING  fusesoc.coremanager:coremanager.py:487 Parse error. Ignoring file /tmp/pytest-of-root/pytest-0/test_find_cores_records_parse_0/broken.core: 
+WARNING  fusesoc.coremanager:coremanager.py:487 Parse error. Ignoring file /tmp/pytest-of-root/pytest-2/test_find_cores_records_parse_0/broken.core: 
 Error validating data.filesets.fs.files must be array
 /testbed/tests/test_coremanager.py:772: AttributeError: 'CoreManager' object has no attribute 'parse_errors'
 ==================================== PASSES ====================================
@@ -69,7 +69,7 @@ PASSED tests/test_coremanager.py::test_lockfile_version_warning
 PASSED tests/test_coremanager.py::test_lockfile_no_file
 PASSED tests/test_coremanager.py::test_lockfile_no_file_create
 FAILED tests/test_coremanager.py::test_find_cores_records_parse_errors - Attr...
-========================= 1 failed, 14 passed in 9.57s =========================
+========================= 1 failed, 14 passed in 2.11s =========================
 Updated 1 path from 861c8f6
 SWE-rebench results:
 FAILED

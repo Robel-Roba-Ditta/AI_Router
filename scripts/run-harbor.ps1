@@ -19,6 +19,8 @@ param(
 
   [string]$JobName = "",
 
+  [string]$GeminiKeyEnv = "GEMINI_API_KEY",
+
   [double]$TimeoutMultiplier = 1.0,
 
   [switch]$DryRun
@@ -39,6 +41,7 @@ $nodeArgs = @(
 if ($PolicyPath) { $nodeArgs += @("--policy", $PolicyPath) }
 if ($Limit -gt 0) { $nodeArgs += @("--limit", "$Limit") }
 if ($JobName) { $nodeArgs += @("--job-name", $JobName) }
+if ($GeminiKeyEnv -and $GeminiKeyEnv -ne "GEMINI_API_KEY") { $nodeArgs += @("--gemini-key-env", $GeminiKeyEnv) }
 foreach ($t in $TaskNames) {
   if ($t.Trim()) { $nodeArgs += @("--task", $t.Trim()) }
 }
